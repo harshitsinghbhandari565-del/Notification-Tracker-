@@ -216,3 +216,36 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---------------------------------------------------------------------------
+# Project-specific ignores (PROJECT_HANDOFF.md §12.2)
+# ---------------------------------------------------------------------------
+
+# Secrets & environment
+.env
+.env.*
+!.env.example
+
+# Local databases (SQLite mirror)
+*.db
+*.sqlite3
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+
+# Local execution logs
+logs/*.log
+logs/*.md
+# keep the placeholder
+!logs/.gitkeep
+!data/.gitkeep
+
+# Playwright browser binaries (installed locally, re-installed in CI)
+.playwright/
+ms-playwright/
+
+# Node modules (Playwright driver side-effects)
+node_modules/
+
+# State temp files (atomic writes)
+state/*.tmp
