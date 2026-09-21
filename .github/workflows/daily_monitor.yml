@@ -1,0 +1,83 @@
+# =============================================================================
+# Indian Defence Intelligence Daily Monitor (PROJECT_HANDOFF.md §14)
+# Runs 23:30 UTC = 05:00 IST daily. Two scheduled runs in case the first is
+# delayed by infra load, so delivery stays before ~06:30 IST. Manual dispatch
+# supported from the GitHub UI (workflow_dispatch).
+# =============================================================================
+name: Indian Defence Intelligence Daily Monitor
+
+on:
+  schedule:
+    # 23:30 UTC = 05:00 IST (daily morning execution)
+    - cron: '30 23 * * *'
+    # 00:30 UTC = 06:00 IST (catch-up run in case the primary was delayed)
+    - cron: '30 0 * * *'
+  workflow_dispatch: {}   # manual trigger from GitHub UI
+
+permissions:
+  contents: write
+
+concurrency:
+  group: defence-monitor-run
+  cancel-in-progress: false
+
+jobs:
+  run-monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          token: ${{ secrets.GITHUB_TOKEN }}
+          # Persist the credential into local git config so the runner can
+          # push state updates back to the same branch.
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # Browser automation is only needed for a subset of dynamic portals
+      # (ssc.gov.in, joinindianarmy.nic.in). Those sources are DISABLED in the
+      # registry until verified, so a browser download failure must not kill
+      # the deterministic daily run.
+      - name: Install Playwright Chromium (optional)
+        continue-on-error: true
+        run: |
+          playwright install chromium --with-deps
+
+      - name: Execute Defence Monitor Pipeline
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          APP_ENV: "production"
+          HEADLESS_BROWSER: "true"
+          LOG_LEVEL: "INFO"
+        run: |
+          python -m src.runner
+
+      - name: Commit and Push State Updates
+        run: |
+          git config --global user.name "Defence Monitor Bot"
+          git config --global user.email "bot@defence-monitor.local"
+          # The runner checks out in detached HEAD state, so reference the
+          # branch by its real name. Rebase first so a stale runner never
+          # hard-fails on state commits.
+          git pull --rebase origin "${GITHUB_REF_NAME}" || true
+          git add state/
+          if git diff --quiet && git diff --staged --quiet; then
+            echo "No state changes to commit."
+          else
+            git commit -m "chore(state): update monitoring ledger [skip ci]"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi

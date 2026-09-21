@@ -1,0 +1,368 @@
+# =============================================================================
+# Master Recruitment Tracking Registry (PROJECT_HANDOFF.md §5 — 20 pathways).
+#
+# These are SEED records for long-term pathway tracking. All dates are marked
+# `confirmed=false` (expected-calendar templates ONLY — recurrence info from the
+# handoff). The system NEVER treats these as live facts; any date here is
+# replaced/augmented by real extraction from official sources, and the daily
+# report shows such entries explicitly as [EXPECTED CALENDAR — UNCONFIRMED].
+#
+# No vacancies, no application numbers, no links are fabricated. Links point to
+# the official public portals. None of these campaigns can generate a deadline
+# alert while `confirmed=false` (gated in the alert engine).
+# =============================================================================
+
+# [campaigns.EXAM-08] uses a stable single campaign id (STATIC-08) so its
+# handoff-specified "TODAY deadline" (last week of September) fires the
+# deadline-countdown logic in the same pipeline the real entries use.
+#
+# NOTE: the EXACT notification text (Advt number, dates, vacancies) for every
+# tracked exam is intentionally absent here — that is EXTRACTED, never seeded.
+
+[campaigns.STATIC-08]
+campaign_id = "STATIC-08"
+exam_id = "EXAM-08"
+organization = "Indian Navy"
+title = "Navy SSC (IT) — Application Window (expected calendar)"
+category = "OFFICER"
+lifecycle_stage = "APPLICATION_OPEN"
+min_academic_level = "B_TECH_CSE"
+mandatory_subjects = ["COMPUTER_SCIENCE"]
+requires_btech_cse = true
+min_percentage = 60.0
+application_url = "https://www.joinindiannavy.gov.in/"
+official_pdf_url = "https://www.joinindiannavy.gov.in/en/page/current-events.html"
+status = "ACTIVE"
+confirmed = false
+dates = [
+  { date_type = "APPLICATION_END", event_date = "2027-09-27", confirmed = false },
+]
+notes = "Expected-calendar seed only. Application + exam dates MUST be honored only once confirmed against the official Join Indian Navy portal."
+
+
+
+# --- Upcoming pathways (no dates; calendar-tracked) -------------------------
+[campaigns.STATIC-01]
+campaign_id = "STATIC-01"
+exam_id = "EXAM-01"
+organization = "UPSC"
+title = "UPSC NDA & NA (I) — expected notification (calendar track)"
+category = "OFFICER"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "CLASS_12_PCM"
+mandatory_subjects = ["PHYSICS", "MATHEMATICS"]
+requires_class12_pcm = true
+admission = true
+application_url = "https://upsconline.nic.in"
+official_pdf_url = "https://upsc.gov.in/examinations/active-exams"
+status = "ACTIVE"
+confirmed = false
+notes = "Biannual (April/Sept). Expected notice ~Dec. Await official notice."
+
+[campaigns.STATIC-02]
+campaign_id = "STATIC-02"
+exam_id = "EXAM-02"
+organization = "Indian Army"
+title = "Army 10+2 TES — expected notification (calendar track)"
+category = "OFFICER"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "CLASS_12_PCM"
+mandatory_subjects = ["PHYSICS", "MATHEMATICS"]
+requires_class12_pcm = true
+admission = true
+min_percentage = 60.0
+application_url = "https://joinindianarmy.nic.in"
+official_pdf_url = "https://joinindianarmy.nic.in/officers-notifications.htm"
+status = "ACTIVE"
+confirmed = false
+notes = "10+2 PCM (60%) + JEE Main. Biannual (Jan/July). Await official notice."
+
+[campaigns.STATIC-03]
+campaign_id = "STATIC-03"
+exam_id = "EXAM-03"
+organization = "Indian Navy"
+title = "Navy 10+2 B.Tech Entry — expected notification (calendar track)"
+category = "OFFICER"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "CLASS_12_PCM"
+mandatory_subjects = ["PHYSICS", "MATHEMATICS"]
+requires_class12_pcm = true
+admission = true
+min_percentage = 70.0
+application_url = "https://www.joinindiannavy.gov.in/"
+official_pdf_url = "https://www.joinindiannavy.gov.in/en/page/current-events.html"
+status = "ACTIVE"
+confirmed = false
+notes = "10+2 PCM (70%) + JEE Main. Biannual (Jan/July). Await official notice."
+
+[campaigns.STATIC-04]
+campaign_id = "STATIC-04"
+exam_id = "EXAM-04"
+organization = "UPSC"
+title = "UPSC CDS — expected notification (calendar track)"
+category = "OFFICER"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "GRADUATE"
+mandatory_subjects = []
+requires_btech_cse = false
+admission = false
+application_url = "https://upsconline.nic.in"
+official_pdf_url = "https://upsc.gov.in/examinations/active-exams"
+status = "ACTIVE"
+confirmed = false
+notes = "Graduate officer route. Biannual (April/Sept). Await official notice."
+
+[campaigns.STATIC-05]
+campaign_id = "STATIC-05"
+exam_id = "EXAM-05"
+organization = "Indian Air Force"
+title = "IAF AFCAT — expected notification (calendar track)"
+category = "OFFICER"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "B_TECH_CSE"
+mandatory_subjects = []
+requires_btech_cse = true
+admission = false
+application_url = "https://afcat.cdac.in/AFCAT/"
+official_pdf_url = "https://afcat.cdac.in/AFCAT/"
+status = "ACTIVE"
+confirmed = false
+notes = "Graduate/B.Tech (Aero Elec/Flying). Biannual (Feb/Aug). Await notice."
+
+[campaigns.STATIC-06]
+campaign_id = "STATIC-06"
+exam_id = "EXAM-06"
+organization = "Indian Army"
+title = "Army TGC — expected notification (calendar track)"
+category = "OFFICER"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "B_TECH_CSE"
+mandatory_subjects = ["COMPUTER_SCIENCE"]
+requires_btech_cse = true
+admission = false
+application_url = "https://joinindianarmy.nic.in"
+official_pdf_url = "https://joinindianarmy.nic.in/officers-notifications.htm"
+status = "ACTIVE"
+confirmed = false
+notes = "B.Tech CS/IT/ECE 20-27. Biannual (Jan/July). Await official notice."
+
+[campaigns.STATIC-07]
+campaign_id = "STATIC-07"
+exam_id = "EXAM-07"
+organization = "Indian Army"
+title = "Army SSC (Tech) — expected notification (calendar track)"
+category = "OFFICER"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "B_TECH_CSE"
+mandatory_subjects = ["COMPUTER_SCIENCE"]
+requires_btech_cse = true
+admission = false
+application_url = "https://joinindianarmy.nic.in"
+official_pdf_url = "https://joinindianarmy.nic.in/officers-notifications.htm"
+status = "ACTIVE"
+confirmed = false
+notes = "B.Tech CS/IT/ECE 20-27. Biannual (April/Oct). Await official notice."
+
+[campaigns.STATIC-09]
+campaign_id = "STATIC-09"
+exam_id = "EXAM-09"
+organization = "Indian Coast Guard"
+title = "ICG Assistant Commandant — expected notification (calendar track)"
+category = "OFFICER"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "B_TECH_CSE"
+mandatory_subjects = []
+requires_btech_cse = true
+admission = false
+application_url = "https://joinindiancoastguard.cdac.in/cgcet/"
+official_pdf_url = "https://joinindiancoastguard.cdac.in/cgcet/"
+status = "ACTIVE"
+confirmed = false
+notes = "B.Tech + 10+2 Math/Phys, 20-25. Biannual. Await official notice."
+
+[campaigns.STATIC-10]
+campaign_id = "STATIC-10"
+exam_id = "EXAM-10"
+organization = "DRDO RAC"
+title = "DRDO Scientist 'B' — expected notification (calendar track)"
+category = "DRDO_RESEARCH"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "B_TECH_CSE"
+mandatory_subjects = []
+requires_btech_cse = true
+admission = false
+application_url = "https://rac.gov.in/"
+official_pdf_url = "https://rac.gov.in/index.php?lang=en&id=0"
+status = "ACTIVE"
+confirmed = false
+notes = "First-class B.Tech + GATE, 21-28. Annual (post-GATE). Await notice."
+
+[campaigns.STATIC-11]
+campaign_id = "STATIC-11"
+exam_id = "EXAM-11"
+organization = "UPSC"
+title = "UPSC CAPF (AC) — expected notification (calendar track)"
+category = "CAPF_SECURITY"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "GRADUATE"
+mandatory_subjects = []
+requires_btech_cse = false
+admission = false
+application_url = "https://upsconline.nic.in"
+official_pdf_url = "https://upsc.gov.in/examinations/active-exams"
+status = "ACTIVE"
+confirmed = false
+notes = "Bachelor's degree, 20-25. Annual (Aug). Await official notice."
+
+[campaigns.STATIC-12]
+campaign_id = "STATIC-12"
+exam_id = "EXAM-12"
+organization = "SSC"
+title = "SSC CPO (SI) — expected notification (calendar track)"
+category = "CAPF_SECURITY"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "GRADUATE"
+mandatory_subjects = []
+requires_btech_cse = false
+admission = false
+application_url = "https://ssc.gov.in/"
+official_pdf_url = "https://ssc.gov.in/candidate-portal/notices"
+status = "ACTIVE"
+confirmed = false
+notes = "Bachelor's degree, 20-25. Annual. Await official notice."
+
+[campaigns.STATIC-13]
+campaign_id = "STATIC-13"
+exam_id = "EXAM-13"
+organization = "Intelligence Bureau"
+title = "IB ACIO-II (Tech) — expected notification (calendar track)"
+category = "INTELLIGENCE_SECURITY"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "B_TECH_CSE"
+mandatory_subjects = ["COMPUTER_SCIENCE"]
+requires_btech_cse = true
+admission = false
+application_url = "https://www.mha.gov.in/"
+official_pdf_url = "https://www.mha.gov.in/en/notifications/vacancies"
+status = "ACTIVE"
+confirmed = false
+notes = "B.Tech CS/IT/ECE + GATE, 18-27. Need-based. Await official notice."
+
+[campaigns.STATIC-14]
+campaign_id = "STATIC-14"
+exam_id = "EXAM-14"
+organization = "NTRO"
+title = "NTRO Scientist 'B' — expected notification (calendar track)"
+category = "INTELLIGENCE_SECURITY"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "B_TECH_CSE"
+mandatory_subjects = []
+requires_btech_cse = true
+admission = false
+application_url = "https://ntro.gov.in/"
+official_pdf_url = "https://ntro.gov.in/recruitment"
+status = "ACTIVE"
+confirmed = false
+notes = "B.Tech CS/IT + GATE, 21-30. Need-based. Await official notice."
+
+[campaigns.STATIC-15]
+campaign_id = "STATIC-15"
+exam_id = "EXAM-15"
+organization = "Bharat Electronics (BEL)"
+title = "BEL Deputy Engineer — expected notification (calendar track)"
+category = "TECHNICAL_IT_CYBER"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "B_TECH_CSE"
+mandatory_subjects = ["COMPUTER_SCIENCE"]
+requires_btech_cse = true
+admission = false
+application_url = "https://bel-india.in/careers/"
+official_pdf_url = "https://bel-india.in/careers/"
+status = "ACTIVE"
+confirmed = false
+notes = "First-class B.Tech CSE, up to 28. Need-based. Await official notice."
+
+[campaigns.STATIC-16]
+campaign_id = "STATIC-16"
+exam_id = "EXAM-16"
+organization = "Hindustan Aeronautics (HAL)"
+title = "HAL Design Trainee — expected notification (calendar track)"
+category = "TECHNICAL_IT_CYBER"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "B_TECH_CSE"
+mandatory_subjects = []
+requires_btech_cse = true
+admission = false
+application_url = "https://hal-india.co.in/Career_Opportunities"
+official_pdf_url = "https://hal-india.co.in/Career_Opportunities"
+status = "ACTIVE"
+confirmed = false
+notes = "First-class B.Tech CSE/Aero, up to 28. Annual. Await official notice."
+
+[campaigns.STATIC-17]
+campaign_id = "STATIC-17"
+exam_id = "EXAM-17"
+organization = "Indian Army"
+title = "Agniveer (Army) — rally calendar (calendar track)"
+category = "AGNIVEER_SERVICE"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "CLASS_12_PCM"
+mandatory_subjects = ["PHYSICS", "MATHEMATICS"]
+requires_class12_pcm = true
+admission = true
+application_url = "https://joinindianarmy.nic.in"
+official_pdf_url = "https://joinindianarmy.nic.in/default.aspx"
+status = "ACTIVE"
+confirmed = false
+notes = "17.5-21. Continuous rallies. Await official rally notification."
+
+[campaigns.STATIC-18]
+campaign_id = "STATIC-18"
+exam_id = "EXAM-18"
+organization = "Indian Navy"
+title = "Agniveer Navy (SSR) — expected notification (calendar track)"
+category = "AGNIVEER_SERVICE"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "CLASS_12_PCM"
+mandatory_subjects = ["PHYSICS", "MATHEMATICS"]
+requires_class12_pcm = true
+admission = true
+application_url = "https://www.joinindiannavy.gov.in/"
+official_pdf_url = "https://www.joinindiannavy.gov.in/en/page/current-events.html"
+status = "ACTIVE"
+confirmed = false
+notes = "10+2 Math/Phys/CS, 17.5-21. Biannual. Await official notice."
+
+[campaigns.STATIC-19]
+campaign_id = "STATIC-19"
+exam_id = "EXAM-19"
+organization = "Indian Air Force"
+title = "Agniveervayu — expected notification (calendar track)"
+category = "AGNIVEER_SERVICE"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "CLASS_12_PCM"
+mandatory_subjects = ["PHYSICS", "MATHEMATICS"]
+requires_class12_pcm = true
+admission = true
+application_url = "https://agnipathvayu.cdac.in/av-recruitment/"
+official_pdf_url = "https://agnipathvayu.cdac.in/av-recruitment/"
+status = "ACTIVE"
+confirmed = false
+notes = "10+2 Math/Phys/Eng, 17.5-21. Biannual. Await official notice."
+
+[campaigns.STATIC-20]
+campaign_id = "STATIC-20"
+exam_id = "EXAM-20"
+organization = "Indian Coast Guard"
+title = "ICG Navik (GD) — expected notification (calendar track)"
+category = "AGNIVEER_SERVICE"
+lifecycle_stage = "ANNOUNCED"
+min_academic_level = "CLASS_12_PCM"
+mandatory_subjects = ["PHYSICS", "MATHEMATICS"]
+requires_class12_pcm = true
+admission = true
+application_url = "https://joinindiancoastguard.cdac.in/cgcet/"
+official_pdf_url = "https://joinindiancoastguard.cdac.in/cgcet/"
+status = "ACTIVE"
+confirmed = false
+notes = "10+2 Math & Physics, 18-22. Biannual. Await official notice."

@@ -1,0 +1,457 @@
+# =============================================================================
+# Master Source Monitoring Registry (PROJECT_HANDOFF.md §4 — 28 endpoints).
+# URLs are copied verbatim from the handoff; NONE are invented here.
+#
+# active=false  → registered but not polled yet (pending verification /
+#                 requires browser automation that is not set up).
+# strategy      → fetcher & parser selection:
+#                 static_html | dom_hash | json_api | playwright | pdf
+# =============================================================================
+
+[[sources]]
+id = "SRC-01"
+organization = "UPSC"
+category = "CENTRAL_BODY"
+name = "UPSC Active Examinations"
+url = "https://upsc.gov.in/examinations/active-exams"
+strategy = "static_html"
+parser = "upsc_active_exams"
+browser_required = false
+pdf_capable = true
+priority = "P0"
+check_frequency = "daily"
+active = true
+health = "UNKNOWN"
+notes = "Extract active exam table; direct PDF streaming (NDA/CDS)."
+
+[[sources]]
+id = "SRC-02"
+organization = "Indian Army (Officers)"
+category = "ARMED_FORCES"
+name = "Join Indian Army — Officers Notifications"
+url = "https://joinindianarmy.nic.in/officers-notifications.htm"
+strategy = "playwright"
+parser = "army_officers"
+browser_required = true
+pdf_capable = true
+priority = "P0"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "Arithmetic captcha + Cloudflare; requires Playwright session (UNK-01)."
+
+[[sources]]
+id = "SRC-03"
+organization = "Indian Army (JCO/OR)"
+category = "ARMED_FORCES"
+name = "Join Indian Army — Rally Notifications"
+url = "https://joinindianarmy.nic.in/default.aspx"
+strategy = "playwright"
+parser = "army_rallies"
+browser_required = true
+pdf_capable = true
+priority = "P1"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "Regional rally tables; session-gated paths (Agniveer)."
+
+[[sources]]
+id = "SRC-04"
+organization = "Indian Navy"
+category = "ARMED_FORCES"
+name = "Join Indian Navy — Current Events"
+url = "https://www.joinindiannavy.gov.in/en/page/current-events.html"
+strategy = "json_api"
+parser = "navy_current_events"
+browser_required = false
+pdf_capable = true
+priority = "P1"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "Drupal backend — intercept internal JSON payload (verify route)."
+
+[[sources]]
+id = "SRC-05"
+organization = "Indian Air Force (AFCAT)"
+category = "ARMED_FORCES"
+name = "AFCAT — C-DAC Portal"
+url = "https://afcat.cdac.in/AFCAT/"
+strategy = "json_api"
+parser = "afcat_cdac"
+browser_required = false
+pdf_capable = true
+priority = "P1"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "C-DAC news JSON endpoint / marquee nodes (route requires verification)."
+
+[[sources]]
+id = "SRC-06"
+organization = "IAF (Agniveervayu)"
+category = "ARMED_FORCES"
+name = "Agnipath Vayu — C-DAC Recruitment"
+url = "https://agnipathvayu.cdac.in/av-recruitment/"
+strategy = "json_api"
+parser = "agniveervayu_cdac"
+browser_required = false
+pdf_capable = true
+priority = "P1"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "C-DAC news banner parsing (route requires verification)."
+
+[[sources]]
+id = "SRC-07"
+organization = "Indian Coast Guard"
+category = "ARMED_FORCES"
+name = "Join Indian Coast Guard — CGCAT"
+url = "https://joinindiancoastguard.cdac.in/cgcet/"
+strategy = "json_api"
+parser = "icg_cdac"
+browser_required = false
+pdf_capable = true
+priority = "P1"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "CGCAT officer & Navik GD notices (route requires verification)."
+
+[[sources]]
+id = "SRC-08"
+organization = "DRDO RAC"
+category = "DRDO_RESEARCH"
+name = "DRDO RAC — Recruitment & Assessment Centre"
+url = "https://rac.gov.in/index.php?lang=en&id=0"
+strategy = "static_html"
+parser = "rac_advertisements"
+browser_required = false
+pdf_capable = true
+priority = "P0"
+check_frequency = "daily"
+active = true
+health = "UNKNOWN"
+notes = "Clean HTML table: Advt ID, discipline, deadline (Scientist 'B')."
+
+[[sources]]
+id = "SRC-09"
+organization = "DRDO CEPTAM"
+category = "DRDO_RESEARCH"
+name = "DRDO CEPTAM Notice Board"
+url = "https://www.drdo.gov.in/drdo/careers/ceptam-notice-board"
+strategy = "dom_hash"
+parser = "ceptam_notice_board"
+browser_required = false
+pdf_capable = true
+priority = "P1"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "CEPTAM notice board tables (STA-B)."
+
+[[sources]]
+id = "SRC-10"
+organization = "SSC"
+category = "CENTRAL_BODY"
+name = "SSC — Candidate Portal Notices"
+url = "https://ssc.gov.in/candidate-portal/notices"
+strategy = "playwright"
+parser = "ssc_notices"
+browser_required = true
+pdf_capable = true
+priority = "P1"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "React SPA; intercept /api/... calls (UNK-02)."
+
+[[sources]]
+id = "SRC-11"
+organization = "NTA (JEE Main)"
+category = "TESTING_AGENCY"
+name = "NTA JEE Main"
+url = "https://jeemain.nta.nic.in"
+strategy = "static_html"
+parser = "nta_notices"
+browser_required = false
+pdf_capable = true
+priority = "P0"
+check_frequency = "daily"
+active = true
+health = "UNKNOWN"
+notes = "Public notices table — prerequisite for Army TES & Navy B.Tech."
+
+[[sources]]
+id = "SRC-12"
+organization = "Border Roads (BRO)"
+category = "CIVILIAN_DEFENCE"
+name = "Border Roads Organisation — Vacancies"
+url = "https://www.bro.gov.in/contents/?lang=1&id=32"
+strategy = "static_html"
+parser = "bro_table"
+browser_required = false
+pdf_capable = true
+priority = "P2"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "Legacy ASP pages; table rows + attachment links."
+
+[[sources]]
+id = "SRC-13"
+organization = "DGQA (MoD)"
+category = "CIVILIAN_DEFENCE"
+name = "DGQA — Vacancies"
+url = "https://www.dgqadefence.gov.in/vacancies/"
+strategy = "static_html"
+parser = "dgqa_notices"
+browser_required = false
+pdf_capable = true
+priority = "P2"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "Standard NIC CMS vacancy listings."
+
+[[sources]]
+id = "SRC-14"
+organization = "BSF"
+category = "CAPF_SECURITY"
+name = "BSF Recruitment"
+url = "https://rectt.bsf.gov.in"
+strategy = "static_html"
+parser = "capf_cards"
+browser_required = false
+pdf_capable = true
+priority = "P1"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "Active recruitment cards + application links."
+
+[[sources]]
+id = "SRC-15"
+organization = "CRPF"
+category = "CAPF_SECURITY"
+name = "CRPF Recruitment"
+url = "https://rect.crpf.gov.in"
+strategy = "static_html"
+parser = "capf_cards"
+browser_required = false
+pdf_capable = true
+priority = "P1"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "Technical signal staff & combatised notices."
+
+[[sources]]
+id = "SRC-16"
+organization = "CISF"
+category = "CAPF_SECURITY"
+name = "CISF Recruitment"
+url = "https://cisfrectt.cisf.gov.in"
+strategy = "static_html"
+parser = "capf_cards"
+browser_required = false
+pdf_capable = true
+priority = "P1"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "Notice-board marquee + active recruitment table."
+
+[[sources]]
+id = "SRC-17"
+organization = "ITBP"
+category = "CAPF_SECURITY"
+name = "ITBP Recruitment"
+url = "https://recruitment.itbpolice.nic.in"
+strategy = "playwright"
+parser = "itbp_notices"
+browser_required = true
+pdf_capable = true
+priority = "P1"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "Dynamic portal; SI Telecom notices."
+
+[[sources]]
+id = "SRC-18"
+organization = "SSB"
+category = "CAPF_SECURITY"
+name = "SSB Recruitment"
+url = "https://ssbrectt.gov.in"
+strategy = "static_html"
+parser = "ssb_aspx"
+browser_required = false
+pdf_capable = true
+priority = "P1"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "ASPX table; active circulars."
+
+[[sources]]
+id = "SRC-19"
+organization = "Assam Rifles"
+category = "CAPF_SECURITY"
+name = "Assam Rifles — Recruitment"
+url = "https://assamrifles.gov.in/recruitment/"
+strategy = "static_html"
+parser = "assam_rifles"
+browser_required = false
+pdf_capable = true
+priority = "P2"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "Technical & Tradesmen rally PDF lists."
+
+[[sources]]
+id = "SRC-20"
+organization = "Bharat Electronics (BEL)"
+category = "DEFENCE_PSU"
+name = "BEL — Careers"
+url = "https://bel-india.in/careers/"
+strategy = "static_html"
+parser = "bel_careers"
+browser_required = false
+pdf_capable = true
+priority = "P2"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "Unit-wise career table (Ghaziabad, Kotdwara, Bangalore)."
+
+[[sources]]
+id = "SRC-21"
+organization = "Hindustan Aeronautics (HAL)"
+category = "DEFENCE_PSU"
+name = "HAL — Career Opportunities"
+url = "https://hal-india.co.in/Career_Opportunities"
+strategy = "static_html"
+parser = "hal_careers"
+browser_required = false
+pdf_capable = true
+priority = "P2"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "Management/Design Trainee circulars."
+
+[[sources]]
+id = "SRC-22"
+organization = "Bharat Dynamics (BDL)"
+category = "DEFENCE_PSU"
+name = "BDL — Careers"
+url = "https://bdl-india.in/careers"
+strategy = "static_html"
+parser = "bdl_careers"
+browser_required = false
+pdf_capable = true
+priority = "P2"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "Technical engineer posts."
+
+[[sources]]
+id = "SRC-23"
+organization = "Mazagon Dock (MDL)"
+category = "DEFENCE_PSU"
+name = "MDL — Executive Careers"
+url = "https://mazagondock.in/Career-Executive.aspx"
+strategy = "static_html"
+parser = "mdl_careers"
+browser_required = false
+pdf_capable = true
+priority = "P2"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "Executive technical trainees / naval software engineers."
+
+[[sources]]
+id = "SRC-24"
+organization = "NTRO"
+category = "INTELLIGENCE_SECURITY"
+name = "NTRO — Recruitment"
+url = "https://ntro.gov.in/recruitment"
+strategy = "static_html"
+parser = "ntro_table"
+browser_required = false
+pdf_capable = true
+priority = "P1"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "Scientist 'B' & Technical Assistant via GATE."
+
+[[sources]]
+id = "SRC-25"
+organization = "MHA (Intelligence Bureau)"
+category = "INTELLIGENCE_SECURITY"
+name = "MHA — Vacancies"
+url = "https://www.mha.gov.in/en/notifications/vacancies"
+strategy = "static_html"
+parser = "mha_vacancies"
+browser_required = false
+pdf_capable = true
+priority = "P1"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "ACIO-II (Tech via GATE) / ACIO-II (Executive)."
+
+[[sources]]
+id = "SRC-26"
+organization = "CGDA / DAD (MoD)"
+category = "CIVILIAN_DEFENCE"
+name = "CGDA — Administration"
+url = "https://cgda.nic.in/adm/"
+strategy = "static_html"
+parser = "cgda_notices"
+browser_required = false
+pdf_capable = true
+priority = "P3"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "Accounts department circulars."
+
+[[sources]]
+id = "SRC-27"
+organization = "Territorial Army"
+category = "ARMED_FORCES"
+name = "Join Territorial Army — Notifications"
+url = "https://jointerritorialarmy.gov.in/home/notification"
+strategy = "dom_hash"
+parser = "territorial_army"
+browser_required = false
+pdf_capable = true
+priority = "P2"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "Civilian officer commissions; Cyber TA units."
+
+[[sources]]
+id = "SRC-28"
+organization = "Employment News"
+category = "CENTRAL_GAZETTE"
+name = "Employment News Gazette (weekly)"
+url = "https://employmentnews.gov.in"
+strategy = "pdf"
+parser = "employment_news"
+browser_required = false
+pdf_capable = true
+priority = "P2"
+check_frequency = "weekly"
+active = false
+health = "UNKNOWN"
+notes = "Weekly e-Paper (Saturday); latest PDF via arrival page (UNK-03)."
