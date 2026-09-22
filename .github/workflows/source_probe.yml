@@ -1,0 +1,64 @@
+# =============================================================================
+# TEMPORARY diagnostic workflow (Agent 2 source-repair task).
+# Lives ONLY on the arena working branch — never merged to main as-is.
+# Probes candidate official source URLs from a real GitHub-hosted runner
+# using the repository's own fetcher/parser, then commits the JSON results
+# back to this branch so they can be inspected. No Telegram, no state/ writes,
+# no schedule — runs only when probe files change on this branch.
+# =============================================================================
+name: Source Reachability Probe (temporary)
+
+on:
+  push:
+    branches:
+      - arena/01a0c690-notification-tracker
+    paths:
+      - 'probe/source_probe.py'
+      - '.github/workflows/source_probe.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: source-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          token: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run source probe
+        run: |
+          python probe/source_probe.py
+
+      - name: Commit probe results back to branch
+        run: |
+          git config --global user.name "Source Probe Bot"
+          git config --global user.email "bot@defence-monitor.local"
+          git add probe/results/
+          if git diff --staged --quiet; then
+            echo "No probe results to commit."
+          else
+            git commit -m "chore(probe): source reachability results [skip ci]"
+            git pull --rebase origin "${GITHUB_REF_NAME}" || true
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
