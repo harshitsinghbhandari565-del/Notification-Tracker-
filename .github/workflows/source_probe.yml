@@ -46,6 +46,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Install Playwright Chromium
+        continue-on-error: true
+        run: |
+          playwright install chromium --with-deps
+
       - name: Run source probe
         run: |
           python probe/source_probe.py

@@ -15,23 +15,30 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src.fetchers.browser_fetcher import BrowserFetcher  # noqa: E402
 from src.fetchers.http_fetcher import HTTPFetcher  # noqa: E402
 from src.parsers.html_parser import parse as html_parse  # noqa: E402
 
-# (probe_id, url, keywords-that-prove-meaningful-content)
+# (probe_id, url, keywords-that-prove-meaningful-content, method)
 TARGETS = [
-    ("SRC-01-bare", "https://upsc.gov.in/examinations/active-exams",
-     ["National Defence Academy", "Combined Defence Services", "Active Examinations"]),
-    ("SRC-01-www", "https://www.upsc.gov.in/examinations/active-exams",
-     ["National Defence Academy", "Combined Defence Services", "Active Examinations"]),
+    ("SRC-01-www-http", "https://www.upsc.gov.in/examinations/active-exams",
+     ["National Defence Academy", "Combined Defence Services", "Active Examinations"],
+     "http"),
+    ("SRC-01-www-browser", "https://www.upsc.gov.in/examinations/active-exams",
+     ["National Defence Academy", "Combined Defence Services", "Active Examinations"],
+     "browser"),
 ]
 
 
-def probe_one(pid: str, url: str, keywords: list[str]) -> dict:
-    fetcher = HTTPFetcher(timeout=30.0, max_retries=2, backoff=2.0,
-                          min_delay=1.0, max_delay=2.0)
-    result = fetcher.fetch(url)
-    out: dict = {"id": pid, "url": url, "ok": bool(result.ok),
+def probe_one(pid: str, url: str, keywords: list[str], method: str = "http") -> dict:
+    if method == "browser":
+        fetcher = BrowserFetcher(headless=True)
+        result = fetcher.fetch(url)
+    else:
+        fetcher = HTTPFetcher(timeout=30.0, max_retries=2, backoff=2.0,
+                              min_delay=1.0, max_delay=2.0)
+        result = fetcher.fetch(url)
+    out: dict = {"id": pid, "url": url, "method": method, "ok": bool(result.ok),
                  "status_code": result.status_code,
                  "final_url": result.final_url,
                  "error": result.error,
