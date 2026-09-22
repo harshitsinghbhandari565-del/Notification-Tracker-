@@ -1,0 +1,38 @@
+{
+  "probed_at_utc": "2026-09-22T11:40:35.129809+00:00",
+  "environment": "github-actions",
+  "results": [
+    {
+      "id": "SRC-01-bare",
+      "url": "https://upsc.gov.in/examinations/active-exams",
+      "ok": false,
+      "status_code": null,
+      "final_url": null,
+      "error": "ConnectTimeout: HTTPSConnectionPool(host='upsc.gov.in', port=443): Max retries exceeded with url: /examinations/active-exams (Caused by ConnectTimeoutError(<HTTPSConnection(host='upsc.gov.in', port=443) at 0x7fe74268d5d0>, 'Connection to upsc.gov.in timed out. (connect timeout=30.0)'))",
+      "content_bytes": 0,
+      "meaningful": false,
+      "keywords_found": [],
+      "keywords_expected": [
+        "National Defence Academy",
+        "Combined Defence Services",
+        "Active Examinations"
+      ]
+    },
+    {
+      "id": "SRC-01-www",
+      "url": "https://www.upsc.gov.in/examinations/active-exams",
+      "ok": false,
+      "status_code": 403,
+      "final_url": null,
+      "error": "HTTP 403",
+      "content_bytes": 404,
+      "meaningful": false,
+      "keywords_found": [],
+      "keywords_expected": [
+        "National Defence Academy",
+        "Combined Defence Services",
+        "Active Examinations"
+      ]
+    }
+  ]
+}
