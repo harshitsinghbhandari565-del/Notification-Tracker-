@@ -1,0 +1,63 @@
+# =============================================================================
+# TEMPORARY diagnostic workflow — PROBE RUN #1 (approved scope).
+# Lives ONLY on the arena working branch — never merged to main.
+# Probes candidate official source URLs from a real GitHub-hosted runner
+# using the repository's own fetcher/parsers, then commits the JSON results
+# back to this branch. No Telegram, no state/ writes, no schedule.
+# =============================================================================
+name: Source Reachability Probe (temporary)
+
+on:
+  push:
+    branches:
+      - arena/01a0c690-notification-tracker
+    paths:
+      - 'probe/source_probe.py'
+      - '.github/workflows/source_probe.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: source-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          token: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run source probe
+        run: |
+          python probe/source_probe.py
+
+      - name: Commit probe results back to branch
+        run: |
+          git config --global user.name "Source Probe Bot"
+          git config --global user.email "bot@defence-monitor.local"
+          git add probe/results/
+          if git diff --staged --quiet; then
+            echo "No probe results to commit."
+          else
+            git commit -m "chore(probe): probe run 1 results [skip ci]"
+            git pull --rebase origin "${GITHUB_REF_NAME}" || true
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
