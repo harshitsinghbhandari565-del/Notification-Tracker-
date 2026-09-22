@@ -133,8 +133,8 @@ pdf_capable = true
 priority = "P0"
 check_frequency = "daily"
 active = true
-health = "UNKNOWN"
-notes = "Clean HTML table: Advt ID, discipline, deadline (Scientist 'B')."
+health = "GITHUB_RUNNER_BLOCKED"
+notes = "Clean HTML table: Advt ID, discipline, deadline (Scientist 'B'). URL verified canonical 2026-09-22 (root 302s here per archive.org Aug-2026). Server refuses TCP from GitHub runners and other foreign vantage points (ERR_CONNECTION_REFUSED) — appears geo-fenced to Indian IPs. Content confirmed live via archive mirror (Advt 156/152/154)."
 
 [[sources]]
 id = "SRC-09"
