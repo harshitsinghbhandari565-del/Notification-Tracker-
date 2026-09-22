@@ -1,28 +1,40 @@
 {
-  "probed_at_utc": "2026-09-22T11:43:55.379024+00:00",
+  "probed_at_utc": "2026-09-22T11:49:33.058873+00:00",
   "environment": "github-actions",
   "results": [
     {
-      "id": "SRC-01-www-browser-default-ua",
-      "url": "https://www.upsc.gov.in/examinations/active-exams",
-      "method": "browser-default-ua",
-      "ok": true,
-      "status_code": 200,
-      "final_url": "https://www.upsc.gov.in/examinations/active-exams",
-      "error": null,
-      "content_bytes": 314,
-      "page_title": "Access Denied",
-      "normalized_lines": 1,
-      "links_total": 0,
-      "links_relevant": 0,
+      "id": "SRC-08-http",
+      "url": "https://rac.gov.in/index.php?lang=en&id=0",
+      "method": "http",
+      "ok": false,
+      "status_code": null,
+      "final_url": null,
+      "error": "ConnectionError: HTTPSConnectionPool(host='rac.gov.in', port=443): Max retries exceeded with url: /index.php?lang=en&id=0 (Caused by NewConnectionError(\"HTTPSConnection(host='rac.gov.in', port=443): Failed to establish a new connection: [Errno 111] Connection refused\"))",
+      "content_bytes": 0,
+      "meaningful": false,
       "keywords_found": [],
       "keywords_expected": [
-        "National Defence Academy",
-        "Combined Defence Services",
-        "Active Examinations"
-      ],
+        "Active Advertisements",
+        "Advertisement",
+        "DRDO"
+      ]
+    },
+    {
+      "id": "SRC-08-browser",
+      "url": "https://rac.gov.in/index.php?lang=en&id=0",
+      "method": "browser",
+      "ok": false,
+      "status_code": null,
+      "final_url": null,
+      "error": "playwright: Page.goto: net::ERR_CONNECTION_REFUSED at https://rac.gov.in/index.php?lang=en&id=0\nCall log:\nnavigating to \"https://rac.gov.in/index.php?lang=en&id=0\", waiting until \"domcontentloaded\"\n",
+      "content_bytes": 0,
       "meaningful": false,
-      "sample_relevant_anchors": []
+      "keywords_found": [],
+      "keywords_expected": [
+        "Active Advertisements",
+        "Advertisement",
+        "DRDO"
+      ]
     }
   ]
 }
