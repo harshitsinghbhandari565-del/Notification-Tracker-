@@ -1,0 +1,96 @@
+{
+  "probe": "exams.nta.ac.in playwright vs http",
+  "probed_at_utc": "2026-09-22T15:42:43.182062+00:00",
+  "environment": "github-actions",
+  "url": "https://exams.nta.ac.in/",
+  "http": {
+    "ok": true,
+    "status": 200,
+    "final_url": "https://exams.nta.ac.in/",
+    "bytes": 27440,
+    "error": null,
+    "analysis": {
+      "label": "http",
+      "page_title": "NTA Exam | India",
+      "text_chars": 828,
+      "normalized_lines": 1,
+      "links_total": 5,
+      "links_relevant": 0,
+      "links_official_nta_s3waas": 4,
+      "links_jee": 0,
+      "links_pdf": 0,
+      "links_s3waas_pdf": 0,
+      "table_records": 0,
+      "table_sample": [],
+      "sample_official_links": [
+        {
+          "anchor": "",
+          "url": "https://www.nta.ac.in/"
+        },
+        {
+          "anchor": "Click Here to View",
+          "url": "https://csirnet.nta.ac.in/"
+        },
+        {
+          "anchor": "Click Here to View",
+          "url": "https://ugcnet.nta.ac.in/"
+        },
+        {
+          "anchor": "National Testing Agency",
+          "url": "https://nta.ac.in/"
+        }
+      ],
+      "sample_jee_links": [],
+      "years_current_mentioned": [],
+      "years_prior_mentioned": [
+        "2025"
+      ],
+      "usable": false
+    }
+  },
+  "playwright": {
+    "ok": true,
+    "status": 200,
+    "final_url": "https://exams.nta.ac.in/",
+    "bytes": 26605,
+    "error": null,
+    "analysis": {
+      "label": "playwright",
+      "page_title": "NTA Exam | India",
+      "text_chars": 816,
+      "normalized_lines": 1,
+      "links_total": 5,
+      "links_relevant": 0,
+      "links_official_nta_s3waas": 4,
+      "links_jee": 0,
+      "links_pdf": 0,
+      "links_s3waas_pdf": 0,
+      "table_records": 0,
+      "table_sample": [],
+      "sample_official_links": [
+        {
+          "anchor": "",
+          "url": "https://www.nta.ac.in/"
+        },
+        {
+          "anchor": "Click Here to View",
+          "url": "https://csirnet.nta.ac.in/"
+        },
+        {
+          "anchor": "Click Here to View",
+          "url": "https://ugcnet.nta.ac.in/"
+        },
+        {
+          "anchor": "National Testing Agency",
+          "url": "https://nta.ac.in/"
+        }
+      ],
+      "sample_jee_links": [],
+      "years_current_mentioned": [],
+      "years_prior_mentioned": [
+        "2025"
+      ],
+      "usable": false
+    }
+  }
+}
