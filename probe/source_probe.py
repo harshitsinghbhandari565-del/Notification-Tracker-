@@ -24,11 +24,11 @@ from src.parsers.html_parser import parse as html_parse  # noqa: E402
 # the browser presents its own true identity (not spoofing; diagnostic to
 # distinguish IP-level blocking from UA-string filtering).
 TARGETS = [
-    ("SRC-08-http", "https://rac.gov.in/index.php?lang=en&id=0",
-     ["Active Advertisements", "Advertisement", "DRDO"],
+    ("SRC-11-http", "https://jeemain.nta.nic.in/",
+     ["Public Notice", "JEE", "Joint Entrance Examination"],
      "http"),
-    ("SRC-08-browser", "https://rac.gov.in/index.php?lang=en&id=0",
-     ["Active Advertisements", "Advertisement", "DRDO"],
+    ("SRC-11-browser", "https://jeemain.nta.nic.in/",
+     ["Public Notice", "JEE", "Joint Entrance Examination"],
      "browser"),
 ]
 
