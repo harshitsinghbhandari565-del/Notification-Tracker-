@@ -1,40 +1,47 @@
 {
-  "probed_at_utc": "2026-09-22T11:49:33.058873+00:00",
+  "probed_at_utc": "2026-09-22T11:51:45.437125+00:00",
   "environment": "github-actions",
   "results": [
     {
-      "id": "SRC-08-http",
-      "url": "https://rac.gov.in/index.php?lang=en&id=0",
+      "id": "SRC-11-http",
+      "url": "https://jeemain.nta.nic.in/",
       "method": "http",
       "ok": false,
-      "status_code": null,
+      "status_code": 403,
       "final_url": null,
-      "error": "ConnectionError: HTTPSConnectionPool(host='rac.gov.in', port=443): Max retries exceeded with url: /index.php?lang=en&id=0 (Caused by NewConnectionError(\"HTTPSConnection(host='rac.gov.in', port=443): Failed to establish a new connection: [Errno 111] Connection refused\"))",
-      "content_bytes": 0,
+      "error": "HTTP 403",
+      "content_bytes": 370,
       "meaningful": false,
       "keywords_found": [],
       "keywords_expected": [
-        "Active Advertisements",
-        "Advertisement",
-        "DRDO"
+        "Public Notice",
+        "JEE",
+        "Joint Entrance Examination"
       ]
     },
     {
-      "id": "SRC-08-browser",
-      "url": "https://rac.gov.in/index.php?lang=en&id=0",
+      "id": "SRC-11-browser",
+      "url": "https://jeemain.nta.nic.in/",
       "method": "browser",
-      "ok": false,
-      "status_code": null,
-      "final_url": null,
-      "error": "playwright: Page.goto: net::ERR_CONNECTION_REFUSED at https://rac.gov.in/index.php?lang=en&id=0\nCall log:\nnavigating to \"https://rac.gov.in/index.php?lang=en&id=0\", waiting until \"domcontentloaded\"\n",
-      "content_bytes": 0,
-      "meaningful": false,
-      "keywords_found": [],
+      "ok": true,
+      "status_code": 200,
+      "final_url": "https://jeemain.nta.nic.in/",
+      "error": null,
+      "content_bytes": 294,
+      "page_title": "Access Denied",
+      "normalized_lines": 1,
+      "links_total": 0,
+      "links_relevant": 0,
+      "keywords_found": [
+        "JEE"
+      ],
       "keywords_expected": [
-        "Active Advertisements",
-        "Advertisement",
-        "DRDO"
-      ]
+        "Public Notice",
+        "JEE",
+        "Joint Entrance Examination"
+      ],
+      "meaningful": false,
+      "sample_relevant_anchors": []
     }
   ]
 }
