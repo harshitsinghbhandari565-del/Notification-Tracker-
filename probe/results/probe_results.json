@@ -1,0 +1,167 @@
+{
+  "probe_run": 1,
+  "probed_at_utc": "2026-09-22T15:34:26.833474+00:00",
+  "environment": "github-actions",
+  "results": [
+    {
+      "id": "NTA-exams-dir",
+      "url": "https://exams.nta.ac.in/",
+      "kind": "html",
+      "ok": true,
+      "status_code": 200,
+      "final_url": "https://exams.nta.ac.in/",
+      "redirected": false,
+      "content_type": "text/html",
+      "error": null,
+      "content_bytes": 27440,
+      "keywords_expected": [
+        "JEE",
+        "NET",
+        "Exam"
+      ],
+      "page_title": "NTA Exam | India",
+      "normalized_lines": 1,
+      "links_total": 5,
+      "links_relevant": 0,
+      "keywords_found": [
+        "NET",
+        "Exam"
+      ],
+      "table_records": 0,
+      "table_sample": [],
+      "sample_relevant_anchors": [],
+      "meaningful": false
+    },
+    {
+      "id": "NTA-cdnbbsr-pdf",
+      "url": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/05/20260505152853066.pdf",
+      "kind": "pdf",
+      "ok": true,
+      "status_code": 200,
+      "final_url": "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/05/20260505152853066.pdf",
+      "redirected": false,
+      "content_type": "application/pdf",
+      "error": null,
+      "content_bytes": 299855,
+      "keywords_expected": [
+        "Joint Entrance Examination",
+        "NTA Score"
+      ],
+      "pdf_parse_ok": true,
+      "pdf_parse_error": null,
+      "pdf_title": "Microsoft Word - Draft Press Release Result and NTA score JEE (Main) 2026 Session 2 Paper 2",
+      "pdf_text_chars": 17485,
+      "keywords_found": [
+        "Joint Entrance Examination",
+        "NTA Score"
+      ],
+      "meaningful": true
+    },
+    {
+      "id": "AFCAT-cdac",
+      "url": "https://afcat.cdac.in/AFCAT/",
+      "kind": "html",
+      "ok": false,
+      "status_code": null,
+      "final_url": null,
+      "redirected": false,
+      "content_type": "",
+      "error": "ConnectTimeout: HTTPSConnectionPool(host='afcat.cdac.in', port=443): Max retries exceeded with url: /AFCAT/ (Caused by ConnectTimeoutError(<HTTPSConnection(host='afcat.cdac.in', port=443) at 0x7f04b6d4d590>, 'Connection to afcat.cdac.in timed out. (connect timeout=30.0)'))",
+      "content_bytes": 0,
+      "keywords_expected": [
+        "AFCAT",
+        "Air Force",
+        "notification"
+      ],
+      "meaningful": false,
+      "keywords_found": []
+    },
+    {
+      "id": "Agnipathvayu-cdac",
+      "url": "https://agnipathvayu.cdac.in/av-recruitment/",
+      "kind": "html",
+      "ok": false,
+      "status_code": null,
+      "final_url": null,
+      "redirected": false,
+      "content_type": "",
+      "error": "ConnectTimeout: HTTPSConnectionPool(host='agnipathvayu.cdac.in', port=443): Max retries exceeded with url: /av-recruitment/ (Caused by ConnectTimeoutError(<HTTPSConnection(host='agnipathvayu.cdac.in', port=443) at 0x7f04b6d58850>, 'Connection to agnipathvayu.cdac.in timed out. (connect timeout=30.0)'))",
+      "content_bytes": 0,
+      "keywords_expected": [
+        "Agniveer",
+        "Vayu",
+        "recruitment"
+      ],
+      "meaningful": false,
+      "keywords_found": []
+    },
+    {
+      "id": "ICG-cdac",
+      "url": "https://joinindiancoastguard.cdac.in/cgcet/",
+      "kind": "html",
+      "ok": false,
+      "status_code": null,
+      "final_url": null,
+      "redirected": false,
+      "content_type": "",
+      "error": "ConnectionError: HTTPSConnectionPool(host='joinindiancoastguard.cdac.in', port=443): Max retries exceeded with url: /cgcet/ (Caused by NewConnectionError(\"HTTPSConnection(host='joinindiancoastguard.cdac.in', port=443): Failed to establish a new connection: [Errno 101] Network is unreachable\"))",
+      "content_bytes": 0,
+      "keywords_expected": [
+        "Coast Guard",
+        "CGCET",
+        "recruitment"
+      ],
+      "meaningful": false,
+      "keywords_found": []
+    },
+    {
+      "id": "BSF-rectt",
+      "url": "https://rectt.bsf.gov.in/",
+      "kind": "html",
+      "ok": false,
+      "status_code": null,
+      "final_url": null,
+      "redirected": false,
+      "content_type": "",
+      "error": "robots.txt disallows fetch",
+      "content_bytes": 0,
+      "keywords_expected": [
+        "BSF",
+        "recruitment",
+        "Border Security"
+      ],
+      "meaningful": false,
+      "keywords_found": []
+    },
+    {
+      "id": "EmploymentNews",
+      "url": "https://employmentnews.gov.in/",
+      "kind": "html",
+      "ok": true,
+      "status_code": 200,
+      "final_url": "https://employmentnews.gov.in/",
+      "redirected": false,
+      "content_type": "text/html",
+      "error": null,
+      "content_bytes": 4525,
+      "keywords_expected": [
+        "Employment News",
+        "vacancy",
+        "advertisement"
+      ],
+      "page_title": "emp-news-intro",
+      "normalized_lines": 1,
+      "links_total": 2,
+      "links_relevant": 0,
+      "keywords_found": [
+        "Employment News"
+      ],
+      "table_records": 1,
+      "table_sample": [
+        "Welcome to Employment News"
+      ],
+      "sample_relevant_anchors": [],
+      "meaningful": true
+    }
+  ]
+}
