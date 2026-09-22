@@ -181,8 +181,8 @@ pdf_capable = true
 priority = "P0"
 check_frequency = "daily"
 active = true
-health = "UNKNOWN"
-notes = "Public notices table — prerequisite for Army TES & Navy B.Tech."
+health = "GITHUB_RUNNER_BLOCKED"
+notes = "Public notices table — prerequisite for Army TES & Navy B.Tech. URL verified correct & content-rich 2026-09-22 (Akamai-served; full Public Notices + PDFs from ordinary networks). Akamai denies GitHub-runner IPs: HTTP 403 to fetcher, 'Access Denied' even to genuine Chromium — probe evidence in repo history."
 
 [[sources]]
 id = "SRC-12"
