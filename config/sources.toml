@@ -13,7 +13,7 @@ id = "SRC-01"
 organization = "UPSC"
 category = "CENTRAL_BODY"
 name = "UPSC Active Examinations"
-url = "https://upsc.gov.in/examinations/active-exams"
+url = "https://www.upsc.gov.in/examinations/active-exams"
 strategy = "static_html"
 parser = "upsc_active_exams"
 browser_required = false
@@ -21,8 +21,8 @@ pdf_capable = true
 priority = "P0"
 check_frequency = "daily"
 active = true
-health = "UNKNOWN"
-notes = "Extract active exam table; direct PDF streaming (NDA/CDS)."
+health = "GITHUB_RUNNER_BLOCKED"
+notes = "Canonical www URL (bare host 404s since Apr-2025 per archive.org). Content verified live externally 2026-09-22. Akamai denies GitHub-runner IPs (403/Access Denied even to genuine Chromium) — probe evidence in repo history. Works from ordinary networks."
 
 [[sources]]
 id = "SRC-02"
