@@ -265,12 +265,18 @@ class Pipeline:
                 campaigns.append(Campaign.from_json_dict(data))
             except Exception as exc:
                 logger.warning("Campaign {} failed to load: {}", cid, exc)
-        existing = {c.campaign_id for c in campaigns}
+        existing = {c.campaign_id: c for c in campaigns}
         for seed in load_campaigns():
-            if seed["campaign_id"] in existing:
-                continue
             try:
-                campaigns.append(campaign_from_dict(seed))
+                held = existing.get(seed["campaign_id"])
+                if held is not None:
+                    # Seed overlay: config/campaigns.toml is the source of truth
+                    # for HUMAN-CURATED fields only (official dates, the
+                    # confirmation flag, provenance notes). Runtime/extracted
+                    # fields on the stored campaign are never touched here.
+                    _overlay_seed_curation(held, campaign_from_dict(seed))
+                else:
+                    campaigns.append(campaign_from_dict(seed))
             except Exception as exc:
                 logger.warning("Seed {} failed: {}", seed.get("campaign_id"), exc)
         return campaigns
@@ -470,6 +476,28 @@ class Pipeline:
     @_all_campaigns.setter
     def _all_campaigns(self, value: list[Campaign]) -> None:
         self._all_campaigns_store = value
+
+
+def _overlay_seed_curation(stored: Campaign, seed: Campaign) -> None:
+    """Apply HUMAN-CURATED seed fields onto an already-persisted campaign.
+
+    config/campaigns.toml is maintained by a human against official documents;
+    state/master_state.json is maintained by the pipeline. When both know a
+    campaign, the seed wins ONLY for the curated fields below — everything
+    runtime/extracted (title, status, lifecycle_stage, vacancies, URLs,
+    relevance, hashes, date types absent from the seed, …) stays untouched.
+
+    Overlaid fields (exhaustive):
+      * dates      — per date_type upsert via Campaign.set_date (replace-in-place;
+                     never duplicates; seed-absent date types are preserved)
+      * confirmed  — campaign-level confirmation flag (gates deadline alerts)
+      * notes      — provenance / DATE EVIDENCE audit trail (only when non-empty)
+    """
+    for d in seed.dates:
+        stored.set_date(d.date_type, d.event_date, confirmed=d.confirmed)
+    stored.confirmed = seed.confirmed
+    if seed.notes:
+        stored.notes = seed.notes
 
 
 def main(argv: list[str] | None = None) -> int:
