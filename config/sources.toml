@@ -13,7 +13,7 @@ id = "SRC-01"
 organization = "UPSC"
 category = "CENTRAL_BODY"
 name = "UPSC Active Examinations"
-url = "https://upsc.gov.in/examinations/active-exams"
+url = "https://www.upsc.gov.in/examinations/active-exams"
 strategy = "static_html"
 parser = "upsc_active_exams"
 browser_required = false
@@ -21,8 +21,8 @@ pdf_capable = true
 priority = "P0"
 check_frequency = "daily"
 active = true
-health = "UNKNOWN"
-notes = "Extract active exam table; direct PDF streaming (NDA/CDS)."
+health = "GITHUB_RUNNER_BLOCKED"
+notes = "Canonical www URL (bare host 404s since Apr-2025 per archive.org). Content verified live externally 2026-09-22. Akamai denies GitHub-runner IPs (403/Access Denied even to genuine Chromium) — probe evidence in repo history. Works from ordinary networks."
 
 [[sources]]
 id = "SRC-02"
@@ -133,8 +133,8 @@ pdf_capable = true
 priority = "P0"
 check_frequency = "daily"
 active = true
-health = "UNKNOWN"
-notes = "Clean HTML table: Advt ID, discipline, deadline (Scientist 'B')."
+health = "GITHUB_RUNNER_BLOCKED"
+notes = "Clean HTML table: Advt ID, discipline, deadline (Scientist 'B'). URL verified canonical 2026-09-22 (root 302s here per archive.org Aug-2026). Server refuses TCP from GitHub runners and other foreign vantage points (ERR_CONNECTION_REFUSED) — appears geo-fenced to Indian IPs. Content confirmed live via archive mirror (Advt 156/152/154)."
 
 [[sources]]
 id = "SRC-09"
@@ -181,8 +181,8 @@ pdf_capable = true
 priority = "P0"
 check_frequency = "daily"
 active = true
-health = "UNKNOWN"
-notes = "Public notices table — prerequisite for Army TES & Navy B.Tech."
+health = "GITHUB_RUNNER_BLOCKED"
+notes = "Public notices table — prerequisite for Army TES & Navy B.Tech. URL verified correct & content-rich 2026-09-22 (Akamai-served; full Public Notices + PDFs from ordinary networks). Akamai denies GitHub-runner IPs: HTTP 403 to fetcher, 'Access Denied' even to genuine Chromium — probe evidence in repo history."
 
 [[sources]]
 id = "SRC-12"

@@ -105,17 +105,17 @@ def load_campaigns(path: Optional[Path] = None) -> list[dict]:
 # Each entry attaches an official portal URL that the monitor polls for the
 # recruitment lifecycle. These portals are the canonical public anchors.
 _TRACK_MAP: dict[str, str] = {
-    "EXAM-01": "https://upsc.gov.in/examinations/active-exams",
+    "EXAM-01": "https://www.upsc.gov.in/examinations/active-exams",
     "EXAM-02": "https://joinindianarmy.nic.in/officers-notifications.htm",
     "EXAM-03": "https://www.joinindiannavy.gov.in/en/page/current-events.html",
-    "EXAM-04": "https://upsc.gov.in/examinations/active-exams",
+    "EXAM-04": "https://www.upsc.gov.in/examinations/active-exams",
     "EXAM-05": "https://afcat.cdac.in/AFCAT/",
     "EXAM-06": "https://joinindianarmy.nic.in/officers-notifications.htm",
     "EXAM-07": "https://joinindianarmy.nic.in/officers-notifications.htm",
     "EXAM-08": "https://www.joinindiannavy.gov.in/en/page/current-events.html",
     "EXAM-09": "https://joinindiancoastguard.cdac.in/cgcet/",
     "EXAM-10": "https://rac.gov.in/index.php?lang=en&id=0",
-    "EXAM-11": "https://upsc.gov.in/examinations/active-exams",
+    "EXAM-11": "https://www.upsc.gov.in/examinations/active-exams",
     "EXAM-12": "https://ssc.gov.in/candidate-portal/notices",
     "EXAM-13": "https://www.mha.gov.in/en/notifications/vacancies",
     "EXAM-14": "https://ntro.gov.in/recruitment",
@@ -130,7 +130,7 @@ _TRACK_MAP: dict[str, str] = {
 # Landmarks (official recruitment entry side of each portal) used to anchor
 # link scraping. Stored here so link discovery is transparent & auditable.
 _PORTAL_LANDMARKS: dict[str, list[str]] = {
-    "https://upsc.gov.in/examinations/active-exams": ["upsc.gov.in"],
+    "https://www.upsc.gov.in/examinations/active-exams": ["upsc.gov.in"],
     "https://joinindianarmy.nic.in/officers-notifications.htm": ["joinindianarmy.nic.in"],
     "https://www.joinindiannavy.gov.in/en/page/current-events.html": ["joinindiannavy.gov.in"],
     "https://rac.gov.in/index.php?lang=en&id=0": ["rac.gov.in"],
