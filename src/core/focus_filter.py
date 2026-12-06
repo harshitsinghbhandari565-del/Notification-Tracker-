@@ -28,6 +28,23 @@ _NON_JEE_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Session-1 vs Session-2 disambiguation for JEE Main notices.
+# Session 1 (Jan 2026) is a closed window — never flood it as NEW.
+_SESSION1_RE = re.compile(r"\bsession[\s\-–—]*1\b", re.IGNORECASE)
+_SESSION2_RE = re.compile(
+    r"\bsession[\s\-–—]*2\b|\bapril\s+2027\b", re.IGNORECASE)
+
+
+def is_session1_only(text: str | None) -> bool:
+    """True iff `text` refers ONLY to Session 1 / Session-1 (closed window).
+
+    A title/body line that also mentions Session 2 / Session-2 / April 2027
+    is NOT session-1-only and may still alert.
+    """
+    if not text:
+        return False
+    return bool(_SESSION1_RE.search(text)) and not bool(_SESSION2_RE.search(text))
+
 
 def is_jee_main_text(text: str | None) -> bool:
     """True iff `text` is a JEE (Main) notice (strict keyword matcher)."""

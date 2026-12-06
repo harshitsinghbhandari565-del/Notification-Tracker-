@@ -246,19 +246,31 @@ def test_postponement_of_past_deadline_reopens_countdown(tmp_path, monkeypatch):
 
 def test_two_daily_runs_dedupe_overlay_seeded_milestone(tmp_path, monkeypatch):
     """Production shape: both daily crons hit the same threshold day. The
-    overlay-seeded confirmed date must alert once, then be ledger-suppressed."""
+    overlay-seeded confirmed date must alert once, then be ledger-suppressed
+    (only after a SUCCESSFUL Telegram dispatch marks the fingerprint)."""
     _write_state(tmp_path, _stored_campaign())
     monkeypatch.setattr("src.runner.load_active_sources", lambda: [])
     monkeypatch.setattr("src.runner.load_campaigns", lambda: [_seed_dict()])
+
+    # Successful send → mark_dispatched runs → run 2 is ledger-suppressed.
+    from src.dispatchers.base import DispatchResult
+
+    def _ok_send(self, text):
+        return DispatchResult(ok=True, channel="telegram", message_id="1")
+
+    monkeypatch.setattr(
+        "src.dispatchers.telegram_bot.TelegramDispatcher.send", _ok_send)
 
     pipe1 = Pipeline(_settings(), state_dir=tmp_path, for_real=True)
     pipe1.run(offline=True)
     first = [a for a in pipe1.last_alerts
              if a.event_type.value == "DEADLINE_APPROACHING"]
     assert len(first) == 1 and first[0].days_left == 7
+    assert pipe1.stats["notifications_sent"] == 1
 
     pipe2 = Pipeline(_settings(), state_dir=tmp_path, for_real=True)
     pipe2.run(offline=True)
     second = [a for a in pipe2.last_alerts
               if a.event_type.value == "DEADLINE_APPROACHING"]
     assert second == [], "second daily run must be deduplicated by the ledger"
+    assert pipe2.stats["notifications_sent"] == 0

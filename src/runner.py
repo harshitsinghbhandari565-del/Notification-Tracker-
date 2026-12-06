@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import time
 from datetime import date, datetime
@@ -26,6 +27,7 @@ from .core.focus_filter import (
     filter_alerts as _filter_alerts_focus,
     filter_events as _filter_events_focus,
     is_jee_main_text,
+    is_session1_only,
 )
 from .core.relevance_filter import evaluate as evaluate_relevance
 from .dispatchers.report_builder import ReportContext, build_report
@@ -282,8 +284,12 @@ class Pipeline:
                     "No new JEE Main alerts today — skipping Telegram "
                     "dispatch (silence mode active).")
             else:
-                self._dispatch(report_text)
-                alert_engine.mark_dispatched(alerts)
+                # Only mark fingerprints dispatched when Telegram actually
+                # succeeded — a failed/unconfigured 05:00 IST run must leave
+                # the ledger clean so the 06:00 IST catch-up (or the next
+                # run after fixing secrets) still delivers the alert.
+                if self._dispatch(report_text):
+                    alert_engine.mark_dispatched(alerts)
         else:
             print(report_text)
 
@@ -334,7 +340,10 @@ class Pipeline:
             table_records = extract_table_records(page.raw_html, url=source.url)
             for tr in table_records:
                 # NTA focus gate: ignore non-JEE notices (NEET/UGC-NET/...)
-                if source.id == "SRC-11" and not is_jee_main_text(tr["title"]):
+                # and stale Session-1-only titles (closed Jan 2026 window).
+                if source.id == "SRC-11" and (
+                        not is_jee_main_text(tr["title"])
+                        or is_session1_only(tr["title"])):
                     continue
                 is_jee = source.id == "SRC-11"
                 # build a discovered campaign for each table row
@@ -362,10 +371,14 @@ class Pipeline:
             table_ids = set()
 
         for link in [l for l in page.links if l["is_relevant"]][:15]:
-            # NTA focus gate: strict JEE Main keyword matcher.
+            # NTA focus gate: strict JEE Main keyword matcher, and skip
+            # stale Session-1-only titles (closed Jan 2026 window) so the
+            # first live scrape does not flood old notices as NEW alerts.
             if source.id == "SRC-11":
                 anchor = link.get("anchor", "") or ""
                 url_text = link.get("url", "") or ""
+                if is_session1_only(anchor) or is_session1_only(url_text):
+                    continue
                 if not (is_jee_main_text(anchor) or is_jee_main_text(url_text)
                         or "jee" in url_text.lower()):
                     continue
@@ -447,17 +460,41 @@ class Pipeline:
         )
 
     def _events_from_page(self, source, page) -> list[ChangeEvent]:
-        """Signal-keyword events on the page body for tracked campaigns."""
+        """Signal-keyword events on the page body for tracked campaigns.
+
+        SRC-11 (NTA) NEVER scans the whole `page.text` blob: fallback
+        endpoints like nta.ac.in/NoticeBoardArchive mix UGC-NET Result /
+        NEET Corrigendum into the body, which would attach to
+        LOCKED-EXAM-01's title and leak past focus_filter. Only individual
+        lines/sentences that BOTH match is_jee_main_text AND are not
+        Session-1-only (closed Jan 2026 window) are scanned.
+        """
         events: list[ChangeEvent] = []
         body = page.text or ""
         tracked = [c for c in self._all_campaigns
                    if c.source_id == source.id or c.official_pdf_url == source.url]
+        if source.id == "SRC-11":
+            units: list[str] = []
+            for line in body.splitlines():
+                line = line.strip()
+                if not line:
+                    continue
+                # Also sentence-split long single-line blobs.
+                for part in re.split(r"(?<=[.!?])\s+", line):
+                    part = part.strip()
+                    if part:
+                        units.append(part)
+            scan_text = "\n".join(
+                u for u in units
+                if is_jee_main_text(u) and not is_session1_only(u))
+        else:
+            scan_text = body
         for c in tracked:
             for kind, ctype in (("CORRIGENDUM", ChangeType.CORRIGENDUM),
                                 ("POSTPONED", ChangeType.POSTPONED),
                                 ("RESULT", ChangeType.RESULT_RELEASED),
                                 ("ADMIT_CARD", ChangeType.ADMIT_CARD_RELEASED)):
-                if signal_present(body, kind):
+                if signal_present(scan_text, kind):
                     events.append(ChangeEvent(
                         campaign_id=c.campaign_id, source_id=source.id,
                         title=c.title, change_type=ctype, priority="P1",
@@ -499,7 +536,8 @@ class Pipeline:
         state["last_run_timestamp"] = datetime.now().astimezone().isoformat()
         self.store.write_master_state(state)
 
-    def _dispatch(self, text: str) -> None:
+    def _dispatch(self, text: str) -> bool:
+        """Send via Telegram. Returns True only when delivery succeeded."""
         disp = TelegramDispatcher(self.settings.telegram_bot_token,
                                   self.settings.telegram_chat_id,
                                   timeout=self.settings.telegram_timeout_seconds,
@@ -508,9 +546,10 @@ class Pipeline:
         if result.ok:
             self.stats["notifications_sent"] += 1
             logger.info("Telegram brief dispatched (message_id={})", result.message_id)
-        else:
-            self.stats["notifications_failed"] += 1
-            logger.error("Telegram dispatch failed: {}", result.error)
+            return True
+        self.stats["notifications_failed"] += 1
+        logger.error("Telegram dispatch failed: {}", result.error)
+        return False
 
     def _log_run(self, started: datetime) -> None:
         if not self.mirror:
