@@ -1,3 +1,12 @@
 {
-  "dispatched_fingerprints": {}
+  "dispatched_fingerprints": {
+    "c83cdbfb0590b58ff75fd9198af037a7bdef17ad445aebe958da94034882f6cc": {
+      "campaign_id": "FORCE_TEST",
+      "event_type": "CHANGED",
+      "priority": "P3",
+      "generated_at": "2026-12-06T15:20:50.724475+00:00",
+      "dispatched_at": "2026-12-06T15:20:56.214064+00:00",
+      "dispatched": true
+    }
+  }
 }
