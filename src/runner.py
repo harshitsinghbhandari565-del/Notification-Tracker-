@@ -10,9 +10,11 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 import time
+import traceback
 from datetime import date, datetime
 from pathlib import Path
 
@@ -120,70 +122,90 @@ class Pipeline:
                 if not self.no_browser else None
 
             for source in sources:
-                self.stats["sources_checked"] += 1
-                t0 = time.time()
-                prev_hash = hashes.get(source.id)
-                logger.info("Fetch {} ({}) strategy={}", source.id,
-                            source.organization, source.strategy)
+                # One bad source (parse/extract/date) must never kill the run.
+                try:
+                    self.stats["sources_checked"] += 1
+                    t0 = time.time()
+                    prev_hash = hashes.get(source.id)
+                    logger.info("Fetch {} ({}) strategy={}", source.id,
+                                source.organization, source.strategy)
 
-                if source.strategy == "playwright":
-                    if browser is None:
+                    if source.strategy == "playwright":
+                        if browser is None:
+                            unavailable.append({
+                                "organization": source.organization,
+                                "url": source.url,
+                                "reason": "browser automation disabled/absent"})
+                            self.stats["sources_failed"] += 1
+                            continue
+                        result = browser.fetch(source.url)
+                    else:
+                        result = http.fetch_conditional(source.url)
+
+                    # NTA JEE Main resilience: on HTTP 403 (Akamai geo-block
+                    # on US runners) probe official fallback endpoints, then
+                    # Playwright. Graceful silence: log only, never Telegram.
+                    if not result.ok and source.id == "SRC-11":
+                        logger.warning(
+                            "NTA primary fetch failed ({}); probing fallback "
+                            "endpoints…", result.error)
+                        for endpoint in NTA_FALLBACK_ENDPOINTS:
+                            if endpoint == source.url:
+                                continue
+                            fallback = http.fetch_conditional(endpoint)
+                            if fallback.ok:
+                                logger.info("NTA fallback succeeded: {}",
+                                            endpoint)
+                                result = fallback
+                                break
+                        if not result.ok and browser is not None:
+                            logger.info(
+                                "NTA: trying Playwright Chromium fallback…")
+                            via_browser = browser.fetch(source.url)
+                            if via_browser.ok:
+                                result = via_browser
+
+                    if not result.ok:
+                        # Graceful silence on geo-block: log only, no Telegram.
+                        logger.warning("SOURCE FAILURE {}: {}", source.id,
+                                       result.error)
                         unavailable.append({
-                            "organization": source.organization, "url": source.url,
-                            "reason": "browser automation disabled/absent"})
+                            "organization": source.organization,
+                            "url": source.url,
+                            "reason": result.error
+                            or f"HTTP {result.status_code}"})
                         self.stats["sources_failed"] += 1
                         continue
-                    result = browser.fetch(source.url)
-                else:
-                    result = http.fetch_conditional(source.url)
 
-                # NTA JEE Main resilience: on HTTP 403 (Akamai geo-block on US
-                # runners) probe official fallback endpoints, then Playwright.
-                # Graceful silence: failures are logged only, never Telegram.
-                if not result.ok and source.id == "SRC-11":
+                    page = html_parse(result.content or b"",
+                                      url=result.final_url or result.url)
+                    self.stats["records_found"] += len(page.links)
+                    official_links.append(
+                        clean_url(result.final_url or result.url))
+
+                    # STAGE 2: normalized content-hash comparison
+                    new_hash = content_hash(page.normalized_lines)
+                    fresh_hashes[source.id] = new_hash
+                    if prev_hash == new_hash:
+                        logger.debug("{} unchanged", source.id)
+                        self.stats["no_change"] += 1
+                        continue
+
+                    logger.info("{} changed; extracting…", source.id)
+                    discovered.extend(self._records_from_page(source, page))
+                    events.extend(self._events_from_page(source, page))
+                    logger.debug("{} took {:.2f}s", source.id,
+                                 time.time() - t0)
+                except Exception as exc:
                     logger.warning(
-                        "NTA primary fetch failed ({}); probing fallback "
-                        "endpoints…", result.error)
-                    for endpoint in NTA_FALLBACK_ENDPOINTS:
-                        if endpoint == source.url:
-                            continue
-                        fallback = http.fetch_conditional(endpoint)
-                        if fallback.ok:
-                            logger.info("NTA fallback succeeded: {}", endpoint)
-                            result = fallback
-                            break
-                    if not result.ok and browser is not None:
-                        logger.info("NTA: trying Playwright Chromium fallback…")
-                        via_browser = browser.fetch(source.url)
-                        if via_browser.ok:
-                            result = via_browser
-
-                if not result.ok:
-                    # Graceful silence on geo-block: log only, no Telegram.
-                    logger.warning("SOURCE FAILURE {}: {}", source.id, result.error)
+                        "SOURCE PROCESSING FAILED {}: {}: {}", source.id,
+                        type(exc).__name__, exc)
                     unavailable.append({
-                        "organization": source.organization, "url": source.url,
-                        "reason": result.error or f"HTTP {result.status_code}"})
+                        "organization": source.organization,
+                        "url": source.url,
+                        "reason": f"{type(exc).__name__}: {exc}"})
                     self.stats["sources_failed"] += 1
                     continue
-
-                page = html_parse(result.content,
-                                  url=result.final_url or result.url)
-                self.stats["records_found"] += len(page.links)
-                official_links.append(clean_url(result.final_url or result.url))
-
-                # STAGE 2: normalized content-hash comparison
-                new_hash = content_hash(page.normalized_lines)
-                fresh_hashes[source.id] = new_hash
-                if prev_hash == new_hash:
-                    logger.debug("{} unchanged", source.id)
-                    self.stats["no_change"] += 1
-                    continue
-
-                logger.info("{} changed; extracting…", source.id)
-                discovered.extend(self._records_from_page(source, page))
-                events.extend(self._events_from_page(source, page))
-                logger.debug("{} took {:.2f}s", source.id, time.time() - t0)
         else:
             logger.info("No network sources requested (offline/empty registry).")
 
@@ -359,10 +381,7 @@ class Pipeline:
                     info_status="INFERRED",
                     exam_id="EXAM-01" if is_jee else None,
                     notify_enabled=True if is_jee else False,
-                    dates=[ImportantDate(date_type="APPLICATION_END",
-                                         event_date=date.fromisoformat(tr["date"]),
-                                         confirmed=False)]
-                    if tr.get("date") else [],
+                    dates=_safe_application_dates(tr.get("date")),
                 )
                 records.append(rec)
             # always fall back to link scan for anything the table missed
@@ -615,6 +634,32 @@ def _overlay_seed_curation(stored: Campaign, seed: Campaign) -> None:
     stored.min_percentage = seed.min_percentage
 
 
+def _gh_error(title: str, message: str) -> None:
+    """Emit GitHub Actions ::error:: annotations (readable via Checks API
+    even when Azure job-log blobs are unreachable from sandboxes)."""
+    if os.environ.get("GITHUB_ACTIONS") != "true":
+        return
+    safe_title = title.replace("\n", " ")[:200]
+    print(f"::error title={safe_title}::{message}", flush=True)
+    for line in str(message).splitlines()[:30]:
+        clean = line.rstrip("\r")
+        if clean:
+            print(f"::error::{clean}", flush=True)
+
+
+def _safe_application_dates(raw: object) -> list[ImportantDate]:
+    """Parse a table-row date into APPLICATION_END; never raise on garbage."""
+    if not raw:
+        return []
+    try:
+        iso = str(raw).strip()[:10]
+        return [ImportantDate(date_type="APPLICATION_END",
+                              event_date=date.fromisoformat(iso),
+                              confirmed=False)]
+    except Exception:
+        return []
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Indian Defence Exam & Career Intelligence")
@@ -637,24 +682,30 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as exc:
         # Never die silently in CI — log the exact config problem.
         setup_logging("INFO", Path("logs"))
-        logger.error("Configuration failed: {}: {}", type(exc).__name__, exc)
+        msg = f"Configuration failed: {type(exc).__name__}: {exc}"
+        logger.error(msg)
+        _gh_error("Defence Monitor configuration", msg)
         return 1
     setup_logging(settings.log_level, Path("logs"))
 
-    pipeline = Pipeline(settings, state_dir=args.state_dir,
-                        no_browser=args.no_browser, for_real=not args.dry_run)
-    if settings.use_sqlite_mirror:
-        try:
-            pipeline.mirror = SQLiteMirror(settings.sqlite_db_path)
-            pipeline.mirror.init_schema()
-        except Exception as exc:
-            logger.warning("SQLite mirror disabled: {}", exc)
-
     try:
+        pipeline = Pipeline(settings, state_dir=args.state_dir,
+                            no_browser=args.no_browser,
+                            for_real=not args.dry_run)
+        if settings.use_sqlite_mirror:
+            try:
+                pipeline.mirror = SQLiteMirror(settings.sqlite_db_path)
+                pipeline.mirror.init_schema()
+            except Exception as exc:
+                logger.warning("SQLite mirror disabled: {}", exc)
+
         pipeline.run(only_source=args.source, force_alert=args.force_alert,
                      offline=args.offline)
     except Exception:
         logger.exception("Pipeline run failed")
+        tb = traceback.format_exc(limit=15)
+        _gh_error("Defence Monitor pipeline",
+                  f"Pipeline run failed:\n{tb}")
         return 1
     return 0
 
