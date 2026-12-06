@@ -63,6 +63,15 @@ jobs:
           APP_ENV: "production"
           HEADLESS_BROWSER: "true"
           LOG_LEVEL: "INFO"
+          # JEE-Main-Only Focus Mode: only EXAM-01 may alert until 07 Apr 2027.
+          # After Boards, change to '["ALL"]' to unlock all 6 locked exams.
+          ALLOWED_ALERT_EXAM_IDS: '["EXAM-01"]'
+          DISPATCH_ONLY_WHEN_ALERTS: "true"
+          # Optional relay/proxy for Akamai geo-fenced NTA portal (US runners).
+          # Set as repo secrets to plug in a Cloudflare Worker / Indian proxy
+          # with zero code changes; empty = graceful silence on HTTP 403.
+          HTTP_PROXY_URL: ${{ secrets.HTTP_PROXY_URL }}
+          NTA_RELAY_URL: ${{ secrets.NTA_RELAY_URL }}
         run: |
           python -m src.runner
 

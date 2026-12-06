@@ -26,10 +26,12 @@ def test_pipeline_deadline_milestone_idempotent(tmp_path, monkeypatch):
                         max_delay_between_domain_requests=0)
 
     store = JSONStore(tmp_path)
+    # Focus mode: milestone alerts only fire for notify_enabled EXAM-01.
     seed = campaign_from_dict({
-        "campaign_id": "T7_TEST", "source_id": "SRC-01",
-        "organization": "UPSC", "title": "T-7 Milestone Campaign",
-        "category": "OFFICER", "confirmed": True,
+        "campaign_id": "T7_TEST", "source_id": "SRC-11", "exam_id": "EXAM-01",
+        "notify_enabled": True,
+        "organization": "NTA", "title": "NTA JEE (Main) 2027 — T-7 Milestone",
+        "category": "TESTING_AGENCY", "confirmed": True,
         "min_academic_level": "CLASS_12_PCM",
         "mandatory_subjects": ["PHYSICS", "MATHEMATICS"],
         "requires_class12_pcm": True, "admission": True,

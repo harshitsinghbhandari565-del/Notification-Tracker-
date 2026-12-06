@@ -20,9 +20,9 @@ browser_required = false
 pdf_capable = true
 priority = "P0"
 check_frequency = "daily"
-active = true
+active = false
 health = "GITHUB_RUNNER_BLOCKED"
-notes = "Canonical www URL (bare host 404s since Apr-2025 per archive.org). Content verified live externally 2026-09-22. Akamai denies GitHub-runner IPs (403/Access Denied even to genuine Chromium) — probe evidence in repo history. Works from ordinary networks."
+notes = "MUTED in JEE-Main-Only Focus Mode (EXAM-02/06 notify_enabled=false). Canonical www URL (bare host 404s since Apr-2025 per archive.org). Content verified live externally 2026-09-22. Akamai denies GitHub-runner IPs (403/Access Denied even to genuine Chromium) — probe evidence in repo history. Works from ordinary networks."
 
 [[sources]]
 id = "SRC-02"
@@ -76,8 +76,8 @@ notes = "Drupal backend — intercept internal JSON payload (verify route)."
 id = "SRC-05"
 organization = "Indian Air Force (AFCAT)"
 category = "ARMED_FORCES"
-name = "AFCAT — C-DAC Portal"
-url = "https://afcat.cdac.in/AFCAT/"
+name = "AFCAT — EDCIL Portal"
+url = "https://afcat.edcil.co.in/"
 strategy = "json_api"
 parser = "afcat_cdac"
 browser_required = false
@@ -86,7 +86,7 @@ priority = "P1"
 check_frequency = "daily"
 active = false
 health = "UNKNOWN"
-notes = "C-DAC news JSON endpoint / marquee nodes (route requires verification)."
+notes = "MUTED in focus mode (EXAM-04 notify_enabled=false, active=false until B.Tech Yr4 2031+). URL fixed from deprecated afcat.cdac.in/AFCAT/ to afcat.edcil.co.in."
 
 [[sources]]
 id = "SRC-06"
@@ -109,7 +109,7 @@ id = "SRC-07"
 organization = "Indian Coast Guard"
 category = "ARMED_FORCES"
 name = "Join Indian Coast Guard — CGCAT"
-url = "https://joinindiancoastguard.cdac.in/cgcet/"
+url = "https://joinindiancoastguard.cdac.in/cgcat/"
 strategy = "json_api"
 parser = "icg_cdac"
 browser_required = false
@@ -118,7 +118,7 @@ priority = "P1"
 check_frequency = "daily"
 active = false
 health = "UNKNOWN"
-notes = "CGCAT officer & Navik GD notices (route requires verification)."
+notes = "MUTED in focus mode (EXAM-05 notify_enabled=false, active=false until B.Tech Yr4 2031+). URL fixed from cgcet/ typo to cgcat/."
 
 [[sources]]
 id = "SRC-08"
@@ -132,9 +132,9 @@ browser_required = false
 pdf_capable = true
 priority = "P0"
 check_frequency = "daily"
-active = true
+active = false
 health = "GITHUB_RUNNER_BLOCKED"
-notes = "Clean HTML table: Advt ID, discipline, deadline (Scientist 'B'). URL verified canonical 2026-09-22 (root 302s here per archive.org Aug-2026). Server refuses TCP from GitHub runners and other foreign vantage points (ERR_CONNECTION_REFUSED) — appears geo-fenced to Indian IPs. Content confirmed live via archive mirror (Advt 156/152/154)."
+notes = "MUTED in JEE-Main-Only Focus Mode. Clean HTML table: Advt ID, discipline, deadline (Scientist 'B'). URL verified canonical 2026-09-22 (root 302s here per archive.org Aug-2026). Server refuses TCP from GitHub runners and other foreign vantage points (ERR_CONNECTION_REFUSED) — appears geo-fenced to Indian IPs. Content confirmed live via archive mirror (Advt 156/152/154)."
 
 [[sources]]
 id = "SRC-09"
@@ -182,7 +182,7 @@ priority = "P0"
 check_frequency = "daily"
 active = true
 health = "GITHUB_RUNNER_BLOCKED"
-notes = "Public notices table — prerequisite for Army TES & Navy B.Tech. URL verified correct & content-rich 2026-09-22 (Akamai-served; full Public Notices + PDFs from ordinary networks). Akamai denies GitHub-runner IPs: HTTP 403 to fetcher, 'Access Denied' even to genuine Chromium — probe evidence in repo history."
+notes = "ONLY ACTIVE SOURCE in JEE-Main-Only Focus Mode (EXAM-01). Public notices table — prerequisite for Army TES & Navy B.Tech. Akamai denies US GitHub-runner IPs: HTTP 403 to plain requests. Resilience: browser-grade headers, optional curl_cffi impersonation, multi-endpoint fallback (jeemain.nta.nic.in/, /public-notices/, exams.nta.ac.in/JEE/, nta.ac.in/NoticeBoardArchive, wp-json/feed), Playwright Chromium fallback, optional HTTP_PROXY_URL/NTA_RELAY_URL relay. Graceful silence on 403: log only, NEVER Telegram failure spam; deterministic Stage-4 milestones always dispatch."
 
 [[sources]]
 id = "SRC-12"
@@ -455,3 +455,19 @@ check_frequency = "weekly"
 active = false
 health = "UNKNOWN"
 notes = "Weekly e-Paper (Saturday); latest PDF via arrival page (UNK-03)."
+
+[[sources]]
+id = "SRC-GATE"
+organization = "IIT GATE (GOAPS)"
+category = "TESTING_AGENCY"
+name = "GATE — GOAPS Official Portal"
+url = "https://gate2027.iitr.ac.in/"
+strategy = "static_html"
+parser = "gate_portal"
+browser_required = false
+pdf_capable = true
+priority = "P1"
+check_frequency = "daily"
+active = false
+health = "UNKNOWN"
+notes = "MUTED in focus mode (EXAM-03 notify_enabled=false, active=false until B.Tech Yr3 Feb 2030). GOAPS portal for GATE CS & DA."

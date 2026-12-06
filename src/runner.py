@@ -22,11 +22,16 @@ from .config import get_settings
 from .core.alert_engine import AlertEngine
 from .core.change_detector import ChangeEvent, diff_records
 from .core.deadline_tracker import closed_campaigns, upcoming_milestones
+from .core.focus_filter import (
+    filter_alerts as _filter_alerts_focus,
+    filter_events as _filter_events_focus,
+    is_jee_main_text,
+)
 from .core.relevance_filter import evaluate as evaluate_relevance
 from .dispatchers.report_builder import ReportContext, build_report
 from .dispatchers.telegram_bot import TelegramDispatcher
 from .fetchers.browser_fetcher import BrowserFetcher
-from .fetchers.http_fetcher import HTTPFetcher
+from .fetchers.http_fetcher import NTA_FALLBACK_ENDPOINTS, HTTPFetcher
 from .fingerprint import content_hash, record_fingerprint
 from .models import CampaignStatus, ChangeType
 from .normalization import clean_url
@@ -106,6 +111,8 @@ class Pipeline:
                 min_delay=self.settings.min_delay_between_domain_requests,
                 max_delay=self.settings.max_delay_between_domain_requests,
                 max_concurrency=self.settings.max_concurrency,
+                proxy_url=getattr(self.settings, "http_proxy_url", None),
+                relay_url=getattr(self.settings, "nta_relay_url", None),
             )
             browser = BrowserFetcher(headless=self.settings.headless_browser) \
                 if not self.no_browser else None
@@ -128,7 +135,29 @@ class Pipeline:
                 else:
                     result = http.fetch_conditional(source.url)
 
+                # NTA JEE Main resilience: on HTTP 403 (Akamai geo-block on US
+                # runners) probe official fallback endpoints, then Playwright.
+                # Graceful silence: failures are logged only, never Telegram.
+                if not result.ok and source.id == "SRC-11":
+                    logger.warning(
+                        "NTA primary fetch failed ({}); probing fallback "
+                        "endpoints…", result.error)
+                    for endpoint in NTA_FALLBACK_ENDPOINTS:
+                        if endpoint == source.url:
+                            continue
+                        fallback = http.fetch_conditional(endpoint)
+                        if fallback.ok:
+                            logger.info("NTA fallback succeeded: {}", endpoint)
+                            result = fallback
+                            break
+                    if not result.ok and browser is not None:
+                        logger.info("NTA: trying Playwright Chromium fallback…")
+                        via_browser = browser.fetch(source.url)
+                        if via_browser.ok:
+                            result = via_browser
+
                 if not result.ok:
+                    # Graceful silence on geo-block: log only, no Telegram.
                     logger.warning("SOURCE FAILURE {}: {}", source.id, result.error)
                     unavailable.append({
                         "organization": source.organization, "url": source.url,
@@ -192,8 +221,9 @@ class Pipeline:
                     campaign_id=m["campaign_id"], source_id=c.source_id,
                     title=c.title, change_type=ChangeType.DEADLINE_APPROACHING,
                     priority=m["priority"],
-                    summary=(f"Deadline approaching: {m['days_left']} days until "
-                             f"{m['target_date']}."),
+                    summary=m.get("message") or (
+                        f"Deadline approaching: {m['days_left']} days until "
+                        f"{m['target_date']}."),
                 )
                 for a in alert_engine.build_alerts(ev, c):
                     a.fingerprint = m["fingerprint"]
@@ -221,7 +251,13 @@ class Pipeline:
         # ---- PHASE E: persist reconciled campaign state ----
         self._persist_campaigns(campaigns)
 
-        # ---- PHASE F: dedup + force-alert ----
+        # ---- PHASE F: JEE-Main-Only hard filter + dedup + force-alert ----
+        # ONLY alerts with notify_enabled=True AND exam_id in
+        # allowed_alert_exam_ids (unless "ALL") AND JEE text may pass.
+        allowed = getattr(self.settings, "allowed_alert_exam_ids", ["EXAM-01"])
+        by_id = {c.campaign_id: c for c in campaigns}
+        alerts = _filter_alerts_focus(alerts, by_id, allowed)
+        events = _filter_events_focus(events, by_id, allowed)
         alerts = alert_engine.filter_duplicates(alerts)
         if force_alert:
             alerts.extend(alert_engine.filter_duplicates(
@@ -229,7 +265,7 @@ class Pipeline:
         self.stats["alerts_generated"] = len(alerts)
         self.last_alerts = alerts
 
-        # ---- PHASE G: report + dispatch ----
+        # ---- PHASE G: report + dispatch (silence mode) ----
         ctx = ReportContext(
             run_date=self.today, source_count=len(sources), alerts=alerts,
             events=events, campaigns=campaigns, unavailable=unavailable,
@@ -240,8 +276,14 @@ class Pipeline:
         report_text = build_report(ctx)
 
         if self.for_real:
-            self._dispatch(report_text)
-            alert_engine.mark_dispatched(alerts)
+            if (getattr(self.settings, "dispatch_only_when_alerts", True)
+                    and not force_alert and len(alerts) == 0):
+                logger.info(
+                    "No new JEE Main alerts today — skipping Telegram "
+                    "dispatch (silence mode active).")
+            else:
+                self._dispatch(report_text)
+                alert_engine.mark_dispatched(alerts)
         else:
             print(report_text)
 
@@ -291,6 +333,10 @@ class Pipeline:
         if source.parser in table_parsers:
             table_records = extract_table_records(page.raw_html, url=source.url)
             for tr in table_records:
+                # NTA focus gate: ignore non-JEE notices (NEET/UGC-NET/...)
+                if source.id == "SRC-11" and not is_jee_main_text(tr["title"]):
+                    continue
+                is_jee = source.id == "SRC-11"
                 # build a discovered campaign for each table row
                 rec = Campaign(
                     campaign_id=record_fingerprint(tr["title"], source.id, None),
@@ -302,6 +348,8 @@ class Pipeline:
                     application_url=clean_url(source.url),
                     confirmed=False,
                     info_status="INFERRED",
+                    exam_id="EXAM-01" if is_jee else None,
+                    notify_enabled=True if is_jee else False,
                     dates=[ImportantDate(date_type="APPLICATION_END",
                                          event_date=date.fromisoformat(tr["date"]),
                                          confirmed=False)]
@@ -314,9 +362,19 @@ class Pipeline:
             table_ids = set()
 
         for link in [l for l in page.links if l["is_relevant"]][:15]:
+            # NTA focus gate: strict JEE Main keyword matcher.
+            if source.id == "SRC-11":
+                anchor = link.get("anchor", "") or ""
+                url_text = link.get("url", "") or ""
+                if not (is_jee_main_text(anchor) or is_jee_main_text(url_text)
+                        or "jee" in url_text.lower()):
+                    continue
             if link["is_pdf"]:
                 rec = self._record_from_pdf(source, link)
                 if rec and rec.campaign_id not in table_ids:
+                    if source.id == "SRC-11":
+                        rec.exam_id = "EXAM-01"
+                        rec.notify_enabled = True
                     records.append(rec)
                 continue
             title = link["anchor"][:200]
@@ -324,6 +382,7 @@ class Pipeline:
             if cid in table_ids:
                 continue
             title_dates = extract_dates(title)
+            is_jee = source.id == "SRC-11"
             rec = Campaign(
                 campaign_id=cid,
                 source_id=source.id,
@@ -334,6 +393,8 @@ class Pipeline:
                 application_url=clean_url(source.url),
                 confirmed=False,
                 info_status="INFERRED",
+                exam_id="EXAM-01" if is_jee else None,
+                notify_enabled=True if is_jee else False,
                 dates=[ImportantDate(date_type="APPLICATION_END",
                                      event_date=d["date"], confirmed=False)
                        for d in title_dates[:1]],
@@ -492,12 +553,27 @@ def _overlay_seed_curation(stored: Campaign, seed: Campaign) -> None:
                      never duplicates; seed-absent date types are preserved)
       * confirmed  — campaign-level confirmation flag (gates deadline alerts)
       * notes      — provenance / DATE EVIDENCE audit trail (only when non-empty)
+      * exam_id, notify_enabled, height fields, eligibility flags
+                   — curated focus-mode / eligibility fields from TOML
     """
     for d in seed.dates:
         stored.set_date(d.date_type, d.event_date, confirmed=d.confirmed)
     stored.confirmed = seed.confirmed
     if seed.notes:
         stored.notes = seed.notes
+    # Curated focus-mode + eligibility overlay (TOML is source of truth).
+    stored.exam_id = seed.exam_id
+    stored.notify_enabled = seed.notify_enabled
+    stored.min_height_cm_general = seed.min_height_cm_general
+    stored.min_height_cm_kumaoni = seed.min_height_cm_kumaoni
+    stored.hill_relaxation_allowed = seed.hill_relaxation_allowed
+    stored.min_academic_level = seed.min_academic_level
+    stored.mandatory_subjects = seed.mandatory_subjects
+    stored.requires_class12_pcm = seed.requires_class12_pcm
+    stored.requires_btech_cse = seed.requires_btech_cse
+    stored.requires_graduate_any = seed.requires_graduate_any
+    stored.admission = seed.admission
+    stored.min_percentage = seed.min_percentage
 
 
 def main(argv: list[str] | None = None) -> int:

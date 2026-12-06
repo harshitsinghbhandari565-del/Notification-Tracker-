@@ -93,10 +93,25 @@ class AlertEngine:
 
     def force_alerts(self, campaigns: list[Campaign]) -> list[Alert]:
         """--force-alert: emit ONE consolidated test brief (handoff §20 DoD #5
-        expects "a test brief", not one message per campaign)."""
-        lines = [f"\u2022 {c.organization} — {c.title}" for c in campaigns]
+        expects "a test brief", not one message per campaign).
+
+        Focus mode: only notify_enabled / EXAM-01 (JEE Main) campaigns are
+        listed — never muted exams or dropped careers.
+        """
+        focus = [c for c in campaigns
+                 if getattr(c, "notify_enabled", False)
+                 or getattr(c, "exam_id", None) == "EXAM-01"]
+        listed = focus or campaigns[:1]
+        lines = [f"\u2022 {c.organization} — {c.title}" for c in listed]
         body = "TEST BRIEF — this is a manually forced delivery to verify the "
         body += "Telegram channel end-to-end.\n\nTracked pathways:\n" + "\n".join(lines)
+        # Verified JEE Main Session 2 dates for the test brief.
+        for c in listed:
+            if getattr(c, "exam_id", None) == "EXAM-01" and c.dates:
+                body += "\n\nVerified JEE Main Session 2 dates:\n"
+                for d in c.dates:
+                    body += f"\u2022 {d.date_type}: {d.event_date.isoformat()}\n"
+                body += "Official: https://jeemain.nta.nic.in/"
         return [Alert(
             fingerprint=alert_fingerprint(
                 "FORCE_TEST", "CONSOLIDATED",

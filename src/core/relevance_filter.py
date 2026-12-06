@@ -39,6 +39,15 @@ def evaluate(campaign: Campaign, person: Person, when: Optional[date] = None) ->
     if not person.is_indian_citizen:
         return _result(NOT_ELIGIBLE, ["Candidate profile is not an Indian citizen."])
 
+    # 1b. Height gate (Kumaoni Hill Area Certificate: statutory -5 cm
+    # relaxation for Army Officer [152.5 cm min], Navy Officer [152 cm min],
+    # IAF Ground Duty / Weapon Systems [152 cm min], ICG Asst Comdt GD
+    # [152 cm min] — but NOT for Flying/Pilot [162-162.5 cm] or CAPF/Police
+    # [163-165 cm] where hill_relaxation_allowed=False).
+    height_verdict = _height_gate(campaign, person)
+    if height_verdict is not None:
+        return height_verdict
+
     min_level = (campaign.min_academic_level or "").upper()
     needs_btech = bool(campaign.requires_btech_cse)
     needs_graduate_any = bool(campaign.requires_graduate_any)
@@ -128,6 +137,43 @@ def evaluate(campaign: Campaign, person: Person, when: Optional[date] = None) ->
 
     reasons.append("No structured disqualifier found for the candidate profile.")
     return _result(CURRENTLY_ELIGIBLE, reasons)
+
+
+def _height_gate(campaign: Campaign, person: Person) -> dict | None:
+    """Return a NOT_ELIGIBLE result if height fails, else None.
+
+    Effective minimum = min_height_cm_kumaoni when the candidate is
+    height-relaxed (Kumaoni/Garhwali) and the campaign allows hill
+    relaxation; otherwise min_height_cm_general (with a -5 cm statutory
+    fallback when only the general minimum is known and relaxation is
+    allowed). No height fields -> no gate (backward compatible).
+    """
+    general = getattr(campaign, "min_height_cm_general", None)
+    kumaoni = getattr(campaign, "min_height_cm_kumaoni", None)
+    allowed = getattr(campaign, "hill_relaxation_allowed", True)
+    if general is None and kumaoni is None:
+        return None
+    relaxed = bool(person.is_height_relaxed and allowed)
+    if relaxed and kumaoni is not None:
+        effective = float(kumaoni)
+    elif relaxed and general is not None:
+        effective = float(general) - 5.0
+    elif general is not None:
+        effective = float(general)
+    else:
+        effective = float(kumaoni)  # type: ignore[arg-type]
+    height = float(getattr(person, "height_cm", 155.0))
+    if height < effective:
+        relax_note = (
+            " (Kumaoni Hill Certificate relaxation applied)" if relaxed
+            else " (no hill relaxation allowed for this entry)")
+        return _result(
+            NOT_ELIGIBLE,
+            [f"Height {height:.1f} cm is below the effective minimum "
+             f"{effective:.1f} cm{relax_note}; general minimum "
+             f"{general if general is not None else '—'} cm."],
+        )
+    return None
 
 
 def _result(verdict: str, reasons: list[str], uncertain: bool = False) -> dict:

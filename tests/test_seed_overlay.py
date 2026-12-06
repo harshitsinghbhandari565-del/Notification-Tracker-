@@ -32,9 +32,10 @@ def _settings() -> Settings:
 
 def _stored_campaign(**overrides) -> Campaign:
     base = {
-        "campaign_id": "STATIC-T1", "exam_id": "EXAM-01", "source_id": "SRC-01",
-        "organization": "UPSC", "title": "Overlay Test Campaign",
-        "category": "OFFICER", "confirmed": False,
+        "campaign_id": "STATIC-T1", "exam_id": "EXAM-01", "source_id": "SRC-11",
+        "notify_enabled": True,
+        "organization": "NTA", "title": "Overlay Test Campaign",
+        "category": "TESTING_AGENCY", "confirmed": False,
         "min_academic_level": "CLASS_12_PCM",
         "mandatory_subjects": ["PHYSICS", "MATHEMATICS"],
         "requires_class12_pcm": True, "admission": True,
@@ -46,9 +47,10 @@ def _stored_campaign(**overrides) -> Campaign:
 
 def _seed_dict(**overrides) -> dict:
     seed = {
-        "campaign_id": "STATIC-T1", "exam_id": "EXAM-01", "source_id": "SRC-01",
-        "organization": "UPSC", "title": "Overlay Test Campaign",
-        "category": "OFFICER", "confirmed": True,
+        "campaign_id": "STATIC-T1", "exam_id": "EXAM-01", "source_id": "SRC-11",
+        "notify_enabled": True,
+        "organization": "NTA", "title": "Overlay Test Campaign",
+        "category": "TESTING_AGENCY", "confirmed": True,
         "min_academic_level": "CLASS_12_PCM",
         "mandatory_subjects": ["PHYSICS", "MATHEMATICS"],
         "requires_class12_pcm": True, "admission": True,
