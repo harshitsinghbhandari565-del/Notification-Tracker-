@@ -632,7 +632,13 @@ def main(argv: list[str] | None = None) -> int:
                         help="Skip all network fetching (build report from state only)")
     args = parser.parse_args(argv)
 
-    settings = get_settings()
+    try:
+        settings = get_settings()
+    except Exception as exc:
+        # Never die silently in CI — log the exact config problem.
+        setup_logging("INFO", Path("logs"))
+        logger.error("Configuration failed: {}: {}", type(exc).__name__, exc)
+        return 1
     setup_logging(settings.log_level, Path("logs"))
 
     pipeline = Pipeline(settings, state_dir=args.state_dir,
@@ -644,8 +650,12 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:
             logger.warning("SQLite mirror disabled: {}", exc)
 
-    pipeline.run(only_source=args.source, force_alert=args.force_alert,
-                 offline=args.offline)
+    try:
+        pipeline.run(only_source=args.source, force_alert=args.force_alert,
+                     offline=args.offline)
+    except Exception:
+        logger.exception("Pipeline run failed")
+        return 1
     return 0
 
 

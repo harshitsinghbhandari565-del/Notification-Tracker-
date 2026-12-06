@@ -7,9 +7,14 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import (
+    BaseSettings,
+    EnvSettingsSource,
+    SettingsConfigDict,
+)
 
 # Repository root = parent of src/
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -61,12 +66,40 @@ def parse_allowed_exam_ids(v: object) -> list[str]:
     return items
 
 
+class _LenientEnvSettingsSource(EnvSettingsSource):
+    """Env source that does NOT JSON-decode ``allowed_alert_exam_ids``.
+
+    pydantic-settings 2.5.x JSON-decodes complex fields (``list[str]``)
+    before field validators run — so env values like ``ALL``, bare
+    ``EXAM-01``, or ``""`` raised ``SettingsError`` (CI exit 1). Raw
+    strings are handed to ``parse_allowed_exam_ids`` instead.
+    """
+
+    def prepare_field_value(self, field_name: str, field: Any,
+                            value: Any, value_is_complex: bool) -> Any:
+        if field_name == "allowed_alert_exam_ids":
+            return value
+        return super().prepare_field_value(
+            field_name, field, value, value_is_complex)
+
+
 class Settings(BaseSettings):
     """Runtime configuration. Secrets are populated only from env / .env."""
 
     model_config = SettingsConfigDict(
         env_file=REPO_ROOT / ".env", env_file_encoding="utf-8", extra="ignore"
     )
+
+    @classmethod
+    def settings_customise_sources(cls, settings_cls, init_settings,
+                                   env_settings, dotenv_settings,
+                                   file_secret_settings):
+        return (
+            init_settings,
+            _LenientEnvSettingsSource(settings_cls),
+            dotenv_settings,
+            file_secret_settings,
+        )
 
     # ---- Notification configuration (Telegram requires BOT_TOKEN + CHAT_ID) ----
     telegram_bot_token: str | None = None
@@ -105,8 +138,16 @@ class Settings(BaseSettings):
 
     # ---- Optional relay/proxy for geo-fenced .gov.in portals (NTA etc.) ----
     # Plug in a Cloudflare Worker / Indian proxy with zero code changes.
+    # Empty string (GitHub Actions sets missing secrets to "") → None.
     http_proxy_url: str | None = None
     nta_relay_url: str | None = None
+
+    @field_validator("http_proxy_url", "nta_relay_url", mode="before")
+    @classmethod
+    def _empty_proxy_to_none(cls, v: object) -> object:
+        if isinstance(v, str) and v.strip() == "":
+            return None
+        return v
 
     # ---- Storage ----
     use_sqlite_mirror: bool = True
