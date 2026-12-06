@@ -305,19 +305,55 @@ def test_workflow_has_force_alert_checkbox():
     assert "Send a one-time JEE Main test Telegram message" in text
     assert "type: boolean" in text
     assert "default: false" in text
-    # The runner line must pass --force-alert when the checkbox is on.
-    assert "inputs.force_alert && '--force-alert'" in text
+    # Checkbox on → --force-alert; never a bare positional (argparse exit 2).
+    assert 'inputs.force_alert }}" = "true"' in text
+    assert "python -m src.runner --force-alert" in text
     assert "python -m src.runner" in text
 
 
 def test_workflow_allowed_alert_exam_ids_secret_fallback():
     text = WORKFLOW.read_text(encoding="utf-8")
     # One-secret unlock must work: secret overrides, default stays EXAM-01.
-    assert ("ALLOWED_ALERT_EXAM_IDS: ${{ secrets.ALLOWED_ALERT_EXAM_IDS "
-            "|| '[\"EXAM-01\"]' }}") in text, (
-        "workflow must map ALLOWED_ALERT_EXAM_IDS from secrets with EXAM-01 default")
+    # Non-empty check guards against empty-secret edge cases.
+    assert "secrets.ALLOWED_ALERT_EXAM_IDS != ''" in text
+    assert "ALLOWED_ALERT_EXAM_IDS:" in text
+    assert "'[\"EXAM-01\"]'" in text, (
+        "workflow must default ALLOWED_ALERT_EXAM_IDS to EXAM-01")
     # Hard-coded-only mapping must be gone (that broke the README unlock).
     assert "ALLOWED_ALERT_EXAM_IDS: '[\"EXAM-01\"]'" not in text
+
+
+def test_empty_proxy_env_becomes_none():
+    """GitHub Actions sets missing HTTP_PROXY_URL/NTA_RELAY_URL secrets to
+    empty string — must become None, not '' (which would break proxy logic)."""
+    import os
+    saved = {k: os.environ.get(k) for k in ("HTTP_PROXY_URL", "NTA_RELAY_URL")}
+    try:
+        os.environ["HTTP_PROXY_URL"] = ""
+        os.environ["NTA_RELAY_URL"] = ""
+        from src.config import Settings
+        s = Settings()
+        assert s.http_proxy_url is None
+        assert s.nta_relay_url is None
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+
+def test_main_returns_nonzero_on_bad_config(tmp_path, monkeypatch):
+    """main() must log config errors and return 1 (not an uncaught traceback
+    with a confusing exit — and must not return 0 on failure)."""
+    import src.runner as runner_mod
+
+    def _boom():
+        raise RuntimeError("bad config for test")
+
+    monkeypatch.setattr(runner_mod, "get_settings", _boom)
+    rc = runner_mod.main([])
+    assert rc == 1
 
 
 # ---------------------------------------------------------------------------
@@ -330,3 +366,35 @@ def test_workflow_installs_curl_cffi_optionally():
     # Must be a separate step (or at least guarded) — not a hard requirement
     # inside the main `pip install -r requirements.txt` block.
     assert "curl_cffi" in text
+
+
+# ---------------------------------------------------------------------------
+# Bug 5 (CI): ALLOWED_ALERT_EXAM_IDS must never crash Settings() from env
+# ---------------------------------------------------------------------------
+def test_allowed_alert_exam_ids_env_formats_never_crash():
+    """pydantic-settings used to JSON-decode list[str] before our validator,
+    so env values like ALL / EXAM-01 / empty crashed with SettingsError
+    (exit 1 on GitHub Actions). Lenient env source + parse_allowed_exam_ids
+    fix that."""
+    import os
+    from src.config import Settings
+    saved = os.environ.get("ALLOWED_ALERT_EXAM_IDS")
+    try:
+        for value in ("", "ALL", "EXAM-01", '["EXAM-01"]', '["ALL"]',
+                      "EXAM-01,EXAM-02"):
+            os.environ["ALLOWED_ALERT_EXAM_IDS"] = value
+            s = Settings()  # must not raise
+            assert isinstance(s.allowed_alert_exam_ids, list)
+            assert s.allowed_alert_exam_ids, "empty env must default to EXAM-01"
+        # Unknown exam still fails loudly
+        os.environ["ALLOWED_ALERT_EXAM_IDS"] = "EXAM-99"
+        try:
+            Settings()
+            raise AssertionError("EXAM-99 must still fail validation")
+        except Exception as exc:
+            assert "EXAM-99" in str(exc)
+    finally:
+        if saved is None:
+            os.environ.pop("ALLOWED_ALERT_EXAM_IDS", None)
+        else:
+            os.environ["ALLOWED_ALERT_EXAM_IDS"] = saved

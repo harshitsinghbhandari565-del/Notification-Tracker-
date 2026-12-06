@@ -78,8 +78,9 @@ jobs:
           LOG_LEVEL: "INFO"
           # JEE-Main-Only Focus Mode: only EXAM-01 may alert until 07 Apr 2027.
           # Repo secret ALLOWED_ALERT_EXAM_IDS unlocks all 6 exams with one
-          # line (e.g. '["ALL"]') after 07 April 2027; default stays EXAM-01.
-          ALLOWED_ALERT_EXAM_IDS: ${{ secrets.ALLOWED_ALERT_EXAM_IDS || '["EXAM-01"]' }}
+          # line (e.g. 'ALL' or '["ALL"]') after 07 April 2027; default EXAM-01.
+          # Always non-empty so Settings() never sees an empty/malformed env.
+          ALLOWED_ALERT_EXAM_IDS: ${{ secrets.ALLOWED_ALERT_EXAM_IDS != '' && secrets.ALLOWED_ALERT_EXAM_IDS || '["EXAM-01"]' }}
           DISPATCH_ONLY_WHEN_ALERTS: "true"
           # Optional relay/proxy for Akamai geo-fenced NTA portal (US runners).
           # Set as repo secrets to plug in a Cloudflare Worker / Indian proxy
@@ -87,7 +88,13 @@ jobs:
           HTTP_PROXY_URL: ${{ secrets.HTTP_PROXY_URL }}
           NTA_RELAY_URL: ${{ secrets.NTA_RELAY_URL }}
         run: |
-          python -m src.runner ${{ inputs.force_alert && '--force-alert' || '' }}
+          # force_alert checkbox → --force-alert. Never interpolate the
+          # expression as a bare positional (argparse exits 2 on 'false').
+          if [ "${{ inputs.force_alert }}" = "true" ]; then
+            python -m src.runner --force-alert
+          else
+            python -m src.runner
+          fi
 
       - name: Commit and Push State Updates
         run: |
