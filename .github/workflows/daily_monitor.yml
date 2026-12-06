@@ -88,27 +88,31 @@ jobs:
           HTTP_PROXY_URL: ${{ secrets.HTTP_PROXY_URL }}
           NTA_RELAY_URL: ${{ secrets.NTA_RELAY_URL }}
         run: |
+          # GH default shell is bash -e; disable -e so the failure handler
+          # below always runs (annotations are our only readable log channel
+          # — Azure blob downloads are blocked from analysis sandboxes).
+          set +e
           set -o pipefail
-          # Surface the real error even when Azure log download is blocked:
-          # ::error:: annotations are readable via the Checks API.
           echo "ALLOWED_ALERT_EXAM_IDS=${ALLOWED_ALERT_EXAM_IDS}" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          rc=0
           if [ "${{ inputs.force_alert }}" = "true" ]; then
-            python -m src.runner --force-alert 2>&1 | tee pipeline.log
+            python -m src.runner --force-alert 2>&1 | tee pipeline.log || rc=$?
           else
-            python -m src.runner 2>&1 | tee pipeline.log
+            python -m src.runner 2>&1 | tee pipeline.log || rc=$?
           fi
-          rc=$?
           if [ "$rc" -ne 0 ]; then
             {
               echo "::error title=Defence Monitor Pipeline::exit code ${rc}"
-              tail -n 40 pipeline.log | while IFS= read -r line; do
-                echo "::error::${line}"
-              done
+              if [ -f pipeline.log ]; then
+                tail -n 40 pipeline.log | while IFS= read -r line; do
+                  echo "::error::${line}"
+                done
+              fi
               if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
                 {
                   echo "### Pipeline failure (exit ${rc})"
                   echo '```'
-                  tail -n 50 pipeline.log
+                  if [ -f pipeline.log ]; then tail -n 50 pipeline.log; fi
                   echo '```'
                 } >> "${GITHUB_STEP_SUMMARY}"
               fi

@@ -414,3 +414,60 @@ def test_workflow_surfaces_pipeline_error_as_annotation():
     assert "::error title=Defence Monitor Pipeline::" in text
     assert "GITHUB_STEP_SUMMARY" in text
     assert "set -o pipefail" in text
+    # GH default shell is bash -e; without set +e the failure handler never
+    # runs (observed on run 47646840582 — only the generic exit-code
+    # annotation appeared).
+    assert "set +e" in text
+
+
+def test_safe_application_dates_never_raises():
+    """Table-row date garbage must not kill the pipeline (CI run died after
+    ~31s when extraction raised inside the source loop)."""
+    from src.runner import _safe_application_dates
+    assert _safe_application_dates(None) == []
+    assert _safe_application_dates("") == []
+    assert _safe_application_dates("not-a-date") == []
+    assert _safe_application_dates("2027-02-01")[
+        0].event_date.isoformat() == "2027-02-01"
+
+
+def test_gh_error_emits_annotation_only_in_actions(monkeypatch, capsys):
+    from src.runner import _gh_error
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    _gh_error("T", "msg")
+    assert capsys.readouterr().out == ""
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    _gh_error("T", "line1\nline2")
+    out = capsys.readouterr().out
+    assert "::error title=T::line1" in out
+    assert "::error::line2" in out
+
+
+def test_main_pipeline_failure_emits_github_annotation(monkeypatch, capsys):
+    """main() must print ::error:: when the pipeline explodes so the Checks
+    API shows the real traceback (Azure logs are unreachable)."""
+    import src.runner as runner_mod
+
+    def _boom(*a, **k):
+        raise RuntimeError("simulated pipeline explosion")
+
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+
+    class _S:
+        log_level = "INFO"
+        use_sqlite_mirror = False
+
+    class _Pipe:
+        def __init__(self, *a, **k):
+            pass
+
+        def run(self, *a, **k):
+            raise RuntimeError("simulated pipeline explosion")
+
+    monkeypatch.setattr(runner_mod, "get_settings", lambda: _S())
+    monkeypatch.setattr(runner_mod, "Pipeline", _Pipe)
+    rc = runner_mod.main(["--offline"])
+    assert rc == 1
+    out = capsys.readouterr().out
+    assert "::error title=Defence Monitor pipeline::" in out
+    assert "simulated pipeline explosion" in out
