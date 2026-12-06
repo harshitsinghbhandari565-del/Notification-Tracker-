@@ -12,7 +12,13 @@ on:
     - cron: '30 23 * * *'
     # 00:30 UTC = 06:00 IST (catch-up run in case the primary was delayed)
     - cron: '30 0 * * *'
-  workflow_dispatch: {}   # manual trigger from GitHub UI
+  workflow_dispatch:      # manual trigger from GitHub UI
+    inputs:
+      force_alert:
+        description: 'Send a one-time JEE Main test Telegram message (--force-alert)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -47,6 +53,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      # Optional: Chrome TLS/browser impersonation for Akamai-fronted NTA
+      # (jeemain.nta.nic.in HTTP 403 on US runners). Failure must never
+      # break the deterministic daily run — http_fetcher falls back to
+      # requests + browser-grade headers when curl_cffi is absent.
+      - name: Install curl_cffi (optional, NTA TLS impersonation)
+        run: pip install curl_cffi || true
+
       # Browser automation is only needed for a subset of dynamic portals
       # (ssc.gov.in, joinindianarmy.nic.in). Those sources are DISABLED in the
       # registry until verified, so a browser download failure must not kill
@@ -63,8 +76,18 @@ jobs:
           APP_ENV: "production"
           HEADLESS_BROWSER: "true"
           LOG_LEVEL: "INFO"
+          # JEE-Main-Only Focus Mode: only EXAM-01 may alert until 07 Apr 2027.
+          # Repo secret ALLOWED_ALERT_EXAM_IDS unlocks all 6 exams with one
+          # line (e.g. '["ALL"]') after 07 April 2027; default stays EXAM-01.
+          ALLOWED_ALERT_EXAM_IDS: ${{ secrets.ALLOWED_ALERT_EXAM_IDS || '["EXAM-01"]' }}
+          DISPATCH_ONLY_WHEN_ALERTS: "true"
+          # Optional relay/proxy for Akamai geo-fenced NTA portal (US runners).
+          # Set as repo secrets to plug in a Cloudflare Worker / Indian proxy
+          # with zero code changes; empty = graceful silence on HTTP 403.
+          HTTP_PROXY_URL: ${{ secrets.HTTP_PROXY_URL }}
+          NTA_RELAY_URL: ${{ secrets.NTA_RELAY_URL }}
         run: |
-          python -m src.runner
+          python -m src.runner ${{ inputs.force_alert && '--force-alert' || '' }}
 
       - name: Commit and Push State Updates
         run: |

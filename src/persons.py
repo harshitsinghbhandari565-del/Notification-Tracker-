@@ -54,6 +54,10 @@ class Person:
         stream: str = "PCM_CS",
         target_degree: str = "B_TECH_CSE",
         target_degree_year: int | None = None,
+        height_cm: float = 155.0,
+        category: str = "GENERAL",
+        current_city_state: str = "LUCKNOW_UP",
+        board_exam_finish_date: str = "2027-03-31",
     ) -> None:
         self.dob = date.fromisoformat(dob) if isinstance(dob, str) else dob
         self.gender = gender.upper()
@@ -65,6 +69,10 @@ class Person:
         self.target_degree = target_degree.upper()
         # Earliest year the candidate is expected to hold the target degree.
         self.target_degree_year = target_degree_year
+        self.height_cm = float(height_cm)
+        self.category = category.upper()
+        self.current_city_state = current_city_state.upper()
+        self.board_exam_finish_date = board_exam_finish_date
 
     @classmethod
     def from_settings(cls, settings) -> "Person":
@@ -77,6 +85,12 @@ class Person:
             current_edu=settings.user_current_edu,
             stream=settings.user_stream,
             target_degree=settings.user_target_degree,
+            height_cm=getattr(settings, "user_height_cm", 155.0),
+            category=getattr(settings, "user_category", "GENERAL"),
+            current_city_state=getattr(settings, "user_current_city_state",
+                                       "LUCKNOW_UP"),
+            board_exam_finish_date=getattr(
+                settings, "user_board_exam_finish_date", "2027-03-31"),
         )
 
     # -- computed helpers -----------------------------------------------------

@@ -14,26 +14,37 @@ from src.persons import Person
 
 
 # ------------------------------------------------------------------ profile --
+# Exact verified profile (never invent): DOB 23 Sep 2010 | Class 12 PCM+CS
+# (Lucknow) -> 4-yr B.Tech CSE | General Male | 155 cm Kumaoni Hill Cert.
 @pytest.fixture
 def person() -> Person:
-    return Person(dob="2010-07-01", gender="MALE", nationality="INDIAN",
-                  state_domicile="UTTARAKHAND", regional_tribe="KUMAONI",
+    return Person(dob="2010-09-23", gender="MALE", category="GENERAL",
+                  nationality="INDIAN", state_domicile="UTTARAKHAND",
+                  current_city_state="LUCKNOW_UP",
+                  board_exam_finish_date="2027-03-31",
+                  regional_tribe="KUMAONI", height_cm=155.0,
                   current_edu="CLASS_12_ONGOING", stream="PCM_CS",
                   target_degree="B_TECH_CSE")
 
 
 @pytest.fixture
 def person_not_pcm() -> Person:
-    return Person(dob="2010-07-01", gender="MALE", nationality="INDIAN",
-                  state_domicile="UTTARAKHAND", regional_tribe="KUMAONI",
+    return Person(dob="2010-09-23", gender="MALE", category="GENERAL",
+                  nationality="INDIAN", state_domicile="UTTARAKHAND",
+                  current_city_state="LUCKNOW_UP",
+                  board_exam_finish_date="2027-03-31",
+                  regional_tribe="KUMAONI", height_cm=155.0,
                   current_edu="CLASS_12_ONGOING", stream="COMMERCE",
                   target_degree="B_TECH_CSE")
 
 
 @pytest.fixture
 def person_non_indian() -> Person:
-    return Person(dob="2010-07-01", gender="MALE", nationality="NEPALI",
-                  state_domicile="UTTARAKHAND", regional_tribe="KUMAONI",
+    return Person(dob="2010-09-23", gender="MALE", category="GENERAL",
+                  nationality="NEPALI", state_domicile="UTTARAKHAND",
+                  current_city_state="LUCKNOW_UP",
+                  board_exam_finish_date="2027-03-31",
+                  regional_tribe="KUMAONI", height_cm=155.0,
                   current_edu="CLASS_12_ONGOING", stream="PCM_CS",
                   target_degree="B_TECH_CSE")
 

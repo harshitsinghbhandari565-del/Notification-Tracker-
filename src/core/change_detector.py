@@ -36,12 +36,20 @@ def diff_records(
     """Compare previous vs incoming structured records; classify the change."""
     today = today or date.today()
     if previous is None:
+        # JEE Main Session 2 live notices are P0 (opening/correction/etc.).
+        _jee_hot = ("session 2", "session-2", "april 2027", "application",
+                    "public notice", "correction", "city intimation",
+                    "admit card", "extension", "corrigendum")
+        _is_jee_hot = (
+            getattr(incoming, "exam_id", None) == "EXAM-01"
+            or incoming.source_id == "SRC-11"
+        ) and any(k in (incoming.title or "").lower() for k in _jee_hot)
         return ChangeEvent(
             campaign_id=incoming.campaign_id,
             source_id=incoming.source_id,
             title=incoming.title,
             change_type=ChangeType.NEW,
-            priority="P1",
+            priority="P0" if _is_jee_hot else "P1",
             summary=f"New campaign detected: {incoming.title}",
             details={"event": "NEW"},
         )

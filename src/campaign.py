@@ -56,6 +56,16 @@ class Campaign(BaseModel):
 
     dob_range: Optional[dict[str, str]] = None  # {"start": ISO, "end": ISO}
 
+    # Height eligibility (Kumaoni Hill Area Certificate: -5 cm statutory
+    # relaxation for Army/Navy/IAF-Ground/ICG officer entries when allowed).
+    min_height_cm_general: Optional[float] = None
+    min_height_cm_kumaoni: Optional[float] = None
+    hill_relaxation_allowed: bool = True
+
+    # Focus-mode gate: only campaigns with notify_enabled=True AND
+    # exam_id in Settings.allowed_alert_exam_ids may alert.
+    notify_enabled: bool = False
+
     dates: list[ImportantDate] = Field(default_factory=list)
     status: CampaignStatus = CampaignStatus.ACTIVE
     user_relevance: Optional[str] = None
@@ -121,7 +131,9 @@ class Campaign(BaseModel):
                       "lifecycle_stage", "status", "total_vacancies",
                       "min_academic_level", "min_percentage", "notification_date",
                       "requires_class12_pcm", "requires_btech_cse",
-                      "requires_graduate_any"):
+                      "requires_graduate_any", "exam_id", "notify_enabled",
+                      "min_height_cm_general", "min_height_cm_kumaoni",
+                      "hill_relaxation_allowed"):
             old = getattr(self, field)
             new = getattr(other, field)
             if new is not None and new != old:

@@ -57,28 +57,14 @@ def load_active_sources(path: Optional[Path] = None) -> list[Source]:
     return [s for s in load_sources(path) if s.active]
 
 
-# Exam pathway → canonical monitoring source (handoff §4 ↔ §5 cross-map).
+# Exam pathway → canonical monitoring source (6 locked exams only).
 EXAM_TO_SOURCE: dict[str, str] = {
-    "EXAM-01": "SRC-01",  # UPSC NDA & NA → UPSC active exams
-    "EXAM-02": "SRC-02",  # Army 10+2 TES → Join Indian Army officers
-    "EXAM-03": "SRC-04",  # Navy 10+2 B.Tech → Join Indian Navy
-    "EXAM-04": "SRC-01",  # UPSC CDS → UPSC active exams
-    "EXAM-05": "SRC-05",  # IAF AFCAT → afcat.cdac.in
-    "EXAM-06": "SRC-02",  # Army TGC → Join Indian Army officers
-    "EXAM-07": "SRC-02",  # Army SSC(Tech) → Join Indian Army officers
-    "EXAM-08": "SRC-04",  # Navy SSC(IT) → Join Indian Navy
-    "EXAM-09": "SRC-07",  # ICG Asst Comdt → joinindiancoastguard
-    "EXAM-10": "SRC-08",  # DRDO Scientist 'B' → RAC
-    "EXAM-11": "SRC-01",  # UPSC CAPF(AC) → UPSC active exams
-    "EXAM-12": "SRC-10",  # SSC CPO(SI) → ssc.gov.in
-    "EXAM-13": "SRC-25",  # IB ACIO-II(Tech) → mha.gov.in
-    "EXAM-14": "SRC-24",  # NTRO Scientist 'B' → ntro.gov.in
-    "EXAM-15": "SRC-20",  # BEL Deputy Engr → bel-india.in
-    "EXAM-16": "SRC-21",  # HAL Design Trainee → hal-india.co.in
-    "EXAM-17": "SRC-03",  # Agniveer (Army) → Join Indian Army rallies
-    "EXAM-18": "SRC-04",  # Agniveer Navy SSR → Join Indian Navy
-    "EXAM-19": "SRC-06",  # Agniveervayu → agnipathvayu.cdac.in
-    "EXAM-20": "SRC-07",  # ICG Navik(GD) → joinindiancoastguard
+    "EXAM-01": "SRC-11",  # NTA JEE (Main) 2027 Session 2 → jeemain.nta.nic.in
+    "EXAM-02": "SRC-01",  # UPSC NDA & NA (I & II) 2027 → UPSC active exams
+    "EXAM-03": "SRC-GATE",  # GATE CS & DA → GOAPS / IIT GATE portal
+    "EXAM-04": "SRC-05",  # IAF AFCAT (+EKT) → afcat.edcil.co.in
+    "EXAM-05": "SRC-07",  # ICG CGCAT Asst Comdt GD → joinindiancoastguard/cgcat
+    "EXAM-06": "SRC-01",  # UPSC CDS (IMA/INA/OTA) → UPSC active exams
 }
 
 
@@ -105,26 +91,12 @@ def load_campaigns(path: Optional[Path] = None) -> list[dict]:
 # Each entry attaches an official portal URL that the monitor polls for the
 # recruitment lifecycle. These portals are the canonical public anchors.
 _TRACK_MAP: dict[str, str] = {
-    "EXAM-01": "https://www.upsc.gov.in/examinations/active-exams",
-    "EXAM-02": "https://joinindianarmy.nic.in/officers-notifications.htm",
-    "EXAM-03": "https://www.joinindiannavy.gov.in/en/page/current-events.html",
-    "EXAM-04": "https://www.upsc.gov.in/examinations/active-exams",
-    "EXAM-05": "https://afcat.cdac.in/AFCAT/",
-    "EXAM-06": "https://joinindianarmy.nic.in/officers-notifications.htm",
-    "EXAM-07": "https://joinindianarmy.nic.in/officers-notifications.htm",
-    "EXAM-08": "https://www.joinindiannavy.gov.in/en/page/current-events.html",
-    "EXAM-09": "https://joinindiancoastguard.cdac.in/cgcet/",
-    "EXAM-10": "https://rac.gov.in/index.php?lang=en&id=0",
-    "EXAM-11": "https://www.upsc.gov.in/examinations/active-exams",
-    "EXAM-12": "https://ssc.gov.in/candidate-portal/notices",
-    "EXAM-13": "https://www.mha.gov.in/en/notifications/vacancies",
-    "EXAM-14": "https://ntro.gov.in/recruitment",
-    "EXAM-15": "https://bel-india.in/careers/",
-    "EXAM-16": "https://hal-india.co.in/Career_Opportunities",
-    "EXAM-17": "https://joinindianarmy.nic.in/default.aspx",
-    "EXAM-18": "https://www.joinindiannavy.gov.in/en/page/current-events.html",
-    "EXAM-19": "https://agnipathvayu.cdac.in/av-recruitment/",
-    "EXAM-20": "https://joinindiancoastguard.cdac.in/cgcet/",
+    "EXAM-01": "https://jeemain.nta.nic.in/",
+    "EXAM-02": "https://www.upsc.gov.in/examinations/active-exams",
+    "EXAM-03": "https://gate2027.iitr.ac.in/",
+    "EXAM-04": "https://afcat.edcil.co.in/",
+    "EXAM-05": "https://joinindiancoastguard.cdac.in/cgcat/",
+    "EXAM-06": "https://www.upsc.gov.in/examinations/active-exams",
 }
 
 # Landmarks (official recruitment entry side of each portal) used to anchor
@@ -134,10 +106,19 @@ _PORTAL_LANDMARKS: dict[str, list[str]] = {
     "https://joinindianarmy.nic.in/officers-notifications.htm": ["joinindianarmy.nic.in"],
     "https://www.joinindiannavy.gov.in/en/page/current-events.html": ["joinindiannavy.gov.in"],
     "https://rac.gov.in/index.php?lang=en&id=0": ["rac.gov.in"],
-    "https://jeemain.nta.nic.in": ["jeemain.nta.nic.in", "nta.nic.in"],
+    "https://jeemain.nta.nic.in": ["jeemain.nta.nic.in", "nta.nic.in",
+                                  "cdnbbsr.s3waas.gov.in", "exams.nta.ac.in"],
+    "https://jeemain.nta.nic.in/": ["jeemain.nta.nic.in", "nta.nic.in",
+                                   "cdnbbsr.s3waas.gov.in", "exams.nta.ac.in"],
+    "https://gate2027.iitr.ac.in/": ["gate2027.iitr.ac.in"],
+    "https://gate2027.iitr.ac.in": ["gate2027.iitr.ac.in"],
     "https://ssc.gov.in/candidate-portal/notices": ["ssc.gov.in"],
+    "https://afcat.edcil.co.in/": ["afcat.edcil.co.in"],
+    "https://afcat.edcil.co.in": ["afcat.edcil.co.in"],
     "https://afcat.cdac.in/AFCAT/": ["afcat.cdac.in"],
     "https://agnipathvayu.cdac.in/av-recruitment/": ["agnipathvayu.cdac.in"],
+    "https://joinindiancoastguard.cdac.in/cgcat/": ["joinindiancoastguard.cdac.in"],
+    "https://joinindiancoastguard.cdac.in/cgcat": ["joinindiancoastguard.cdac.in"],
     "https://joinindiancoastguard.cdac.in/cgcet/": ["joinindiancoastguard.cdac.in"],
     "https://ntro.gov.in/recruitment": ["ntro.gov.in"],
     "https://www.mha.gov.in/en/notifications/vacancies": ["mha.gov.in"],

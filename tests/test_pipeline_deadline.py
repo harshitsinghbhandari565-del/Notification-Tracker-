@@ -26,10 +26,12 @@ def test_pipeline_deadline_milestone_idempotent(tmp_path, monkeypatch):
                         max_delay_between_domain_requests=0)
 
     store = JSONStore(tmp_path)
+    # Focus mode: milestone alerts only fire for notify_enabled EXAM-01.
     seed = campaign_from_dict({
-        "campaign_id": "T7_TEST", "source_id": "SRC-01",
-        "organization": "UPSC", "title": "T-7 Milestone Campaign",
-        "category": "OFFICER", "confirmed": True,
+        "campaign_id": "T7_TEST", "source_id": "SRC-11", "exam_id": "EXAM-01",
+        "notify_enabled": True,
+        "organization": "NTA", "title": "NTA JEE (Main) 2027 — T-7 Milestone",
+        "category": "TESTING_AGENCY", "confirmed": True,
         "min_academic_level": "CLASS_12_PCM",
         "mandatory_subjects": ["PHYSICS", "MATHEMATICS"],
         "requires_class12_pcm": True, "admission": True,
@@ -41,8 +43,18 @@ def test_pipeline_deadline_milestone_idempotent(tmp_path, monkeypatch):
         "active_campaigns": {"T7_TEST": seed.to_json_dict()},
     })
 
+    # Mock a SUCCESSFUL Telegram send: fingerprints are only marked
+    # dispatched when delivery succeeds (failed 05:00 runs must stay
+    # undispatched for the 06:00 catch-up — see test_regression_fixes).
+    from src.dispatchers.base import DispatchResult
+
+    def _ok_send(self, text):
+        return DispatchResult(ok=True, channel="telegram", message_id="1")
+
+    monkeypatch.setattr(
+        "src.dispatchers.telegram_bot.TelegramDispatcher.send", _ok_send)
+
     # Run 1 (for_real=True) → exactly one milestone alert, ledger marked.
-    # Dispatch is attempted but fails gracefully (no Telegram token configured).
     pipe1 = Pipeline(settings, state_dir=tmp_path, for_real=True)
     pipe1.run(offline=True)
     deadline_alerts = [a for a in pipe1.last_alerts
@@ -50,6 +62,7 @@ def test_pipeline_deadline_milestone_idempotent(tmp_path, monkeypatch):
     assert len(deadline_alerts) == 1, "T-7 campaign must emit exactly one milestone alert"
     assert deadline_alerts[0].priority.value == "P2"
     assert deadline_alerts[0].days_left == 7
+    assert pipe1.stats["notifications_sent"] == 1
 
     # Run 2 (same day) → the same fingerprint is suppressed by the ledger.
     pipe2 = Pipeline(settings, state_dir=tmp_path, for_real=True)
@@ -57,3 +70,4 @@ def test_pipeline_deadline_milestone_idempotent(tmp_path, monkeypatch):
     deadline_alerts2 = [a for a in pipe2.last_alerts
                         if a.event_type.value == "DEADLINE_APPROACHING"]
     assert deadline_alerts2 == [], "milestone fingerprint must be deduplicated on rerun"
+    assert pipe2.stats["notifications_sent"] == 0

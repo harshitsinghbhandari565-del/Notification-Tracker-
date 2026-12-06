@@ -1,31 +1,30 @@
 # =============================================================================
-# Daily morning report builder (PROJECT_HANDOFF.md §10.2, task §18).
+# Daily morning report builder — JEE-Main-Only Focus Mode.
 #
 # Priorities: OFFICIAL → VERIFIED → RELEVANT → NEW/CHANGED → ACTIONABLE.
-# Sections are rendered ONLY when they have content (no empty sections, no
-# filler). Unconfirmed calendar-tracked entries are explicitly labelled.
+# In focus mode the brief shows ONLY actionable JEE Main alerts, verified
+# JEE Main Session 2 dates, and official jeemain.nta.nic.in links — never
+# muted exams, source-failure clutter, or dropped careers. Source failures
+# are logged to run logs/stats only (graceful silence on geo-block).
 # =============================================================================
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date
 from typing import Any
 
 from ..campaign import Campaign
 from ..core.alert_engine import Alert
 from ..core.change_detector import ChangeEvent
 from ..models import AlertPriority
-from ..persons import (
-    CATEGORY_AGNIVEER,
-    CATEGORY_CAPF_SECURITY,
-    CATEGORY_CIVILIAN_DEFENCE,
-    CATEGORY_DRDO_RESEARCH,
-    CATEGORY_INTEL_SECURITY,
-    CATEGORY_OFFICER,
-    CATEGORY_TECHNICAL_IT_CYBER,
-)
 
 SECTION_BREAK = "--------------------------------"
-DEADLINE_EMOJI = {7: "🟡", 3: "🟠", 1: "🔴"}
+DEADLINE_EMOJI = {7: "🟡", 3: "🟠", 1: "🔴", 0: "🔴"}
+
+JEE_OFFICIAL_URL = "https://jeemain.nta.nic.in/"
+JEE_BULLETIN_PDF = (
+    "https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/"
+    "uploads/2026/10/202610241890224107.pdf"
+)
 
 
 class ReportContext:
@@ -44,11 +43,19 @@ class ReportContext:
         self.official_links = official_links
 
 
+def _jee_campaigns(ctx: ReportContext) -> list[Campaign]:
+    """Only the notify_enabled JEE campaign(s) — muted exams never listed."""
+    return [c for c in ctx.campaigns
+            if getattr(c, "notify_enabled", False)
+            or getattr(c, "exam_id", None) == "EXAM-01"]
+
+
 def build_report(ctx: ReportContext) -> str:
     sections: list[str] = []
     header = (
         "================================================================================\n"
         "\U0001F1EE\U0001F1F3 DEFENCE CAREER DAILY BRIEF\n"
+        "JEE-Main-Only Focus Mode (Class 12 Boards — silence except JEE Main)\n"
         f"Date: {ctx.run_date.isoformat()} | Sources Checked: {ctx.checked_count} | "
         f"Failed: {ctx.failed_count}\n"
         "================================================================================\n"
@@ -67,27 +74,9 @@ def build_report(ctx: ReportContext) -> str:
     deadline = _deadline_section(ctx)
     if deadline:
         sections.append(deadline)
-    btech = _btech_section(ctx)
-    if btech:
-        sections.append(btech)
-    officer = _officer_section(ctx)
-    if officer:
-        sections.append(officer)
-    agni = _agniveer_section(ctx)
-    if agni:
-        sections.append(agni)
-    civ = _civilian_section(ctx)
-    if civ:
-        sections.append(civ)
-    capf = _capf_section(ctx)
-    if capf:
-        sections.append(capf)
-    intel = _intel_section(ctx)
-    if intel:
-        sections.append(intel)
-    unavailable = _unavailable_section(ctx)
-    if unavailable:
-        sections.append(unavailable)
+    verified = _verified_jee_section(ctx)
+    if verified:
+        sections.append(verified)
 
     body = "\n".join(sections)
     footer = _footer(ctx)
@@ -98,7 +87,7 @@ def _action_section(ctx: ReportContext) -> str | None:
     actionable = [a for a in ctx.alerts if a.priority in (AlertPriority.P0, AlertPriority.P1)]
     if not actionable:
         return None
-    lines = ["\U0001F534 ACTION REQUIRED"]
+    lines = ["\U0001F534 ACTION REQUIRED — JEE Main 2027"]
     for a in actionable:
         lines.append(f"\u2022 {a.title}")
         lines.append(f"  - What: {a.message}")
@@ -118,7 +107,7 @@ def _new_section(ctx: ReportContext) -> str | None:
     news = [a for a in ctx.alerts if a.event_type.value == "NEW"]
     if not news:
         return None
-    lines = ["\U0001F195 NEW OPPORTUNITIES & NOTIFICATIONS"]
+    lines = ["\U0001F195 NEW JEE MAIN NOTICES"]
     for a in news:
         lines.append(f"\u2022 {a.title}")
         if a.official_pdf_url:
@@ -135,7 +124,7 @@ def _changes_section(ctx: ReportContext) -> str | None:
     chg = [a for a in ctx.alerts if a.event_type.value in changetypes]
     if not chg:
         return None
-    lines = ["\U0001F504 IMPORTANT CHANGES & CORRIGENDA"]
+    lines = ["\U0001F504 IMPORTANT JEE MAIN CHANGES & CORRIGENDA"]
     for a in chg:
         lines.append(f"\u2022 [{a.event_type.value}] {a.title}")
         lines.append(f"  - {a.message}")
@@ -148,76 +137,36 @@ def _changes_section(ctx: ReportContext) -> str | None:
 def _deadline_section(ctx: ReportContext) -> str | None:
     rows = []
     today = ctx.run_date
-    for c in ctx.campaigns:
-        end = c.application_end_date()
-        if not end or not c.confirmed:
+    for c in _jee_campaigns(ctx):
+        if not c.confirmed:
             continue
-        delta = (end - today).days
-        if 0 <= delta <= 7:
-            rows.append((delta, f"  \u2022 {end.isoformat()}: {c.organization} — {c.title} "
-                               f"({delta} days remaining)."))
+        for d in c.dates:
+            if not d.confirmed:
+                continue
+            delta = (d.event_date - today).days
+            if 0 <= delta <= 7:
+                rows.append((delta, f"  \u2022 {d.event_date.isoformat()}: {c.organization} — {c.title} "
+                                   f"({d.date_type}, {delta} days remaining)."))
     if not rows:
         return None
     rows.sort()
-    lines = ["\U0001F4C5 DEADLINE WATCH (Next 7 Days)"]
+    lines = ["\U0001F4C5 JEE MAIN DEADLINE WATCH (Next 7 Days)"]
     lines += [t for _, t in rows]
     lines.append(SECTION_BREAK)
     return "\n".join(lines)
 
 
-def _cat_section(ctx: ReportContext, category: str, title: str,
-                 emoji: str) -> str | None:
-    items = [c for c in ctx.campaigns if c.category == category]
-    if not items:
+def _verified_jee_section(ctx: ReportContext) -> str | None:
+    jee = _jee_campaigns(ctx)
+    if not jee:
         return None
-    lines = [f"{emoji} {title}"]
-    for c in items:
-        rel = c.user_relevance or "UNCLASSIFIED"
-        confirmed = "[CONFIRMED]" if c.confirmed else "[EXPECTED CALENDAR — UNCONFIRMED]"
-        lines.append(f"\u2022 {c.organization} — {c.title}")
-        lines.append(f"  - Relevance: [{rel}] {confirmed}")
-        if c.official_pdf_url and c.official_pdf_url.startswith("http"):
-            lines.append(f"  - Portal: {c.official_pdf_url}")
-    lines.append(SECTION_BREAK)
-    return "\n".join(lines)
-
-
-def _btech_section(ctx: ReportContext) -> str | None:
-    return _cat_section(ctx, CATEGORY_TECHNICAL_IT_CYBER,
-                        "B.TECH CSE & ADVANCED DEFENCE TECH RADAR", "\U0001F4BB")
-
-
-def _officer_section(ctx: ReportContext) -> str | None:
-    return _cat_section(ctx, CATEGORY_OFFICER,
-                        "OFFICER CADRE (NDA / CDS / AFCAT / TES / NAVY B.TECH)", "\U0001F396\uFE0F")
-
-
-def _agniveer_section(ctx: ReportContext) -> str | None:
-    return _cat_section(ctx, CATEGORY_AGNIVEER,
-                        "AGNIVEER & SERVICE-BASED PATHWAYS", "\U0001FA96")
-
-
-def _civilian_section(ctx: ReportContext) -> str | None:
-    return _cat_section(ctx, CATEGORY_CIVILIAN_DEFENCE,
-                        "CIVILIAN DEFENCE & RESEARCH (MoD / BRO / DGQA)", "\U0001F3DB\uFE0F")
-
-
-def _capf_section(ctx: ReportContext) -> str | None:
-    return _cat_section(ctx, CATEGORY_CAPF_SECURITY,
-                        "CAPF & ALLIED SECURITY (BSF / CRPF / CISF / ITBP / SSB)", "\U0001F6E1\uFE0F")
-
-
-def _intel_section(ctx: ReportContext) -> str | None:
-    return _cat_section(ctx, CATEGORY_INTEL_SECURITY,
-                        "INTELLIGENCE & TECHNICAL SECURITY (IB / NTRO / CAB SEC)", "\U0001F575\uFE0F")
-
-
-def _unavailable_section(ctx: ReportContext) -> str | None:
-    if not ctx.unavailable:
-        return None
-    lines = ["\u26A0\uFE0F SOURCE WARNINGS"]
-    for u in ctx.unavailable:
-        lines.append(f"  \u2022 {u.get('organization', u.get('url'))}: {u.get('reason', 'unknown error')}")
+    lines = ["\U0001F4CB VERIFIED JEE MAIN SESSION 2 DATES (NTA Bulletin 24 Oct 2026)"]
+    for c in jee:
+        for d in c.dates:
+            if d.confirmed:
+                lines.append(f"  \u2022 {d.date_type}: {d.event_date.isoformat()}")
+    lines.append(f"  - Official: {JEE_OFFICIAL_URL}")
+    lines.append(f"  - Information Bulletin PDF: {JEE_BULLETIN_PDF}")
     lines.append(SECTION_BREAK)
     return "\n".join(lines)
 
@@ -229,15 +178,16 @@ def _footer(ctx: ReportContext) -> str:
         else "No immediate personal action required today"
     lines = [
         "================================================================================",
-        f"Candidate Profile: Class 12 (PCM+CS) → target B.Tech CSE | Domicile: "
-        f"Uttarakhand (Kumaoni)",
-        f"Information safety: only officially sourced facts are reported. "
-        f"Unconfirmed entries are labelled [EXPECTED CALENDAR — UNCONFIRMED].",
+        "Candidate Profile: DOB 23 Sep 2010 | Class 12 PCM+CS (Lucknow) → 4-yr B.Tech CSE | General Male | 155 cm Kumaoni Hill Cert",
+        "Information safety: only officially sourced facts are reported. "
+        "Unconfirmed entries are labelled [EXPECTED CALENDAR — UNCONFIRMED].",
         f"Today's verdict: {verdict}",
     ]
-    if ctx.official_links:
-        lines.append("Official primary portals verified this run:")
-        for link in ctx.official_links[:10]:
+    # Only official JEE links — never muted-exam or failure clutter.
+    jee_links = [l for l in (ctx.official_links or []) if "nta.nic.in" in l or "nta.ac.in" in l]
+    if jee_links:
+        lines.append("Official JEE Main portal verified this run:")
+        for link in jee_links[:5]:
             lines.append(f"  \u2022 {link}")
     lines.append("================================================================================")
     return "\n".join(lines)

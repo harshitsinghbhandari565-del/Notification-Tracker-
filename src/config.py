@@ -5,6 +5,7 @@
 # =============================================================================
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from pydantic import Field, field_validator
@@ -23,6 +24,43 @@ def get_state_dir() -> Path:
     return STATE_DIR_OVERRIDE or STATE_DIR
 
 
+def parse_allowed_exam_ids(v: object) -> list[str]:
+    """Parse ALLOWED_ALERT_EXAM_IDS: JSON list, comma-separated string,
+    single id, or ALL. Raises ValueError on unknown exam ids (fail loudly,
+    no silent fallback)."""
+    if v is None:
+        return ["EXAM-01"]
+    if isinstance(v, (list, tuple)):
+        items = [str(x).strip().upper() for x in v if str(x).strip()]
+    elif isinstance(v, str):
+        s = v.strip()
+        if not s:
+            return ["EXAM-01"]
+        if s.upper() == "ALL":
+            return ["ALL"]
+        if s.startswith("["):
+            try:
+                parsed = json.loads(s)
+                if isinstance(parsed, list):
+                    items = [str(x).strip().upper() for x in parsed
+                             if str(x).strip()]
+                else:
+                    items = [s.upper()]
+            except Exception:
+                items = [p.strip().upper() for p in s.split(",") if p.strip()]
+        else:
+            items = [p.strip().upper() for p in s.split(",") if p.strip()]
+    else:
+        return v  # type: ignore[return-value]
+    valid = {f"EXAM-0{i}" for i in range(1, 7)} | {"ALL"}
+    for item in items:
+        if item not in valid:
+            raise ValueError(
+                f"Unknown exam id in ALLOWED_ALERT_EXAM_IDS: {item!r} "
+                f"(expected one of {sorted(valid)})")
+    return items
+
+
 class Settings(BaseSettings):
     """Runtime configuration. Secrets are populated only from env / .env."""
 
@@ -39,15 +77,36 @@ class Settings(BaseSettings):
     log_level: str = "INFO"  # DEBUG | INFO | WARNING | ERROR
     headless_browser: bool = True
 
-    # ---- Candidate profile overrides (defaults set to handoff §2.1 spec) ----
-    user_dob: str = "2010-07-01"  # YYYY-MM-DD
+    # ---- Candidate profile overrides (exact verified profile) ----
+    # DOB 23 Sep 2010 | Class 12 PCM+CS (Lucknow) -> 4-yr B.Tech CSE (2027-2031)
+    # | General Male | 155 cm Kumaoni Hill Cert. Strictly NO M.Tech / Ph.D.
+    user_dob: str = "2010-09-23"  # YYYY-MM-DD
     user_gender: str = "MALE"
+    user_category: str = "GENERAL"  # UR
     user_nationality: str = "INDIAN"
     user_state_domicile: str = "UTTARAKHAND"
+    user_current_city_state: str = "LUCKNOW_UP"  # schooling city/state
+    user_board_exam_finish_date: str = "2027-03-31"  # CBSE Class 12 boards end
     user_regional_tribe: str = "KUMAONI"  # triggers statutory height relaxation
+    user_height_cm: float = 155.0
     user_current_edu: str = "CLASS_12_ONGOING"
     user_stream: str = "PCM_CS"
     user_target_degree: str = "B_TECH_CSE"
+
+    # ---- JEE-Main-Only Focus Mode (silence until 07 April 2027) ----
+    # Only EXAM-01 (NTA JEE Main) may alert right now. After Boards, set
+    # ALLOWED_ALERT_EXAM_IDS='["ALL"]' (or ["EXAM-01",...,"EXAM-06"]) to
+    # unlock all 6 locked exams with a one-line env change.
+    allowed_alert_exam_ids: list[str] = Field(
+        default_factory=lambda: ["EXAM-01"])
+    # When True and --force-alert is NOT passed, Pipeline.run() must NOT
+    # send any Telegram message if len(alerts) == 0 (no daily digest spam).
+    dispatch_only_when_alerts: bool = True
+
+    # ---- Optional relay/proxy for geo-fenced .gov.in portals (NTA etc.) ----
+    # Plug in a Cloudflare Worker / Indian proxy with zero code changes.
+    http_proxy_url: str | None = None
+    nta_relay_url: str | None = None
 
     # ---- Storage ----
     use_sqlite_mirror: bool = True
@@ -61,8 +120,10 @@ class Settings(BaseSettings):
     max_retries: int = 3
     retry_backoff_seconds: float = 2.0
 
-    # ---- Deadline thresholds in days (handoff §7 STAGE 4: T-7, T-3, T-1) ----
-    deadline_thresholds: list[int] = Field(default_factory=lambda: [7, 3, 1])
+    # ---- Deadline thresholds in days (handoff §7 STAGE 4: T-7, T-3, T-1, T-0) ----
+    # T-0 included so APPLICATION_START (opening day) and APPLICATION_END
+    # (last day) fire P0 alerts on the day itself.
+    deadline_thresholds: list[int] = Field(default_factory=lambda: [7, 3, 1, 0])
 
     # ---- Telegram ----
     telegram_max_message_chars: int = 4000
@@ -78,6 +139,11 @@ class Settings(BaseSettings):
         if isinstance(v, str) and v.strip() == "":
             return None
         return v
+
+    @field_validator("allowed_alert_exam_ids", mode="before")
+    @classmethod
+    def _parse_allowed_exam_ids(cls, v: object) -> object:
+        return parse_allowed_exam_ids(v)
 
     @property
     def telegram_configured(self) -> bool:

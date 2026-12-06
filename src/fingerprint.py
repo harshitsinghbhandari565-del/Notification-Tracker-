@@ -23,9 +23,19 @@ def alert_fingerprint(notification_id: str, event_type: str, event_timestamp: st
     return sha256_text(f"{notification_id}|{event_type}|{event_timestamp}")
 
 
-def deadline_fingerprint(campaign_id: str, delta_days: int, today: date) -> str:
-    """Idempotent deadline-milestone fingerprint (fires once per milestone)."""
-    return sha256_text(f"{campaign_id}|DEADLINE_{delta_days}_DAYS|{today.isoformat()}")
+def deadline_fingerprint(campaign_id: str, delta_days: int, today: date,
+                         date_type: str = "APPLICATION_END",
+                         target_date: str | None = None) -> str:
+    """Idempotent deadline-milestone fingerprint (fires once per milestone).
+
+    Includes `date_type` + `threshold` (+ target date) so APPLICATION_START
+    T-1 and APPLICATION_END T-1 never collide in alert_ledger.json, and the
+    05:00 IST primary run + 06:00 IST catch-up run on the same morning share
+    one fingerprint (no double-send).
+    """
+    target = target_date or today.isoformat()
+    return sha256_text(
+        f"{campaign_id}|{date_type}|DEADLINE_{delta_days}_DAYS|{target}|{today.isoformat()}")
 
 
 def record_fingerprint(title: str, source_id: str, advt_number: str | None) -> str:
