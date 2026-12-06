@@ -375,17 +375,22 @@ def test_allowed_alert_exam_ids_env_formats_never_crash():
     """pydantic-settings used to JSON-decode list[str] before our validator,
     so env values like ALL / EXAM-01 / empty crashed with SettingsError
     (exit 1 on GitHub Actions). Lenient env source + parse_allowed_exam_ids
-    fix that."""
+    must accept every common secret shape — including format garbage
+    (null/None/{} / single-quoted) — without crashing. Unknown exam ids
+    (EXAM-99) still fail loudly."""
     import os
     from src.config import Settings
     saved = os.environ.get("ALLOWED_ALERT_EXAM_IDS")
     try:
         for value in ("", "ALL", "EXAM-01", '["EXAM-01"]', '["ALL"]',
-                      "EXAM-01,EXAM-02"):
+                      "EXAM-01,EXAM-02", "all", " null ", "None", "null",
+                      "{}", "[]", "'[\"EXAM-01\"]'", '["ALL", null]',
+                      "  "):
             os.environ["ALLOWED_ALERT_EXAM_IDS"] = value
             s = Settings()  # must not raise
             assert isinstance(s.allowed_alert_exam_ids, list)
-            assert s.allowed_alert_exam_ids, "empty env must default to EXAM-01"
+            assert s.allowed_alert_exam_ids, (
+                f"empty/garbage env {value!r} must default to EXAM-01")
         # Unknown exam still fails loudly
         os.environ["ALLOWED_ALERT_EXAM_IDS"] = "EXAM-99"
         try:
@@ -398,3 +403,14 @@ def test_allowed_alert_exam_ids_env_formats_never_crash():
             os.environ.pop("ALLOWED_ALERT_EXAM_IDS", None)
         else:
             os.environ["ALLOWED_ALERT_EXAM_IDS"] = saved
+
+
+def test_workflow_surfaces_pipeline_error_as_annotation():
+    """CI log blobs live on Azure (blocked from this sandbox). The run step
+    must tee output and emit ::error:: annotations + GITHUB_STEP_SUMMARY so
+    the real failure is readable via the Checks API."""
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "tee pipeline.log" in text
+    assert "::error title=Defence Monitor Pipeline::" in text
+    assert "GITHUB_STEP_SUMMARY" in text
+    assert "set -o pipefail" in text
