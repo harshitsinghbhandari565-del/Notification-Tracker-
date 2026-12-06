@@ -31,32 +31,62 @@ def get_state_dir() -> Path:
 
 def parse_allowed_exam_ids(v: object) -> list[str]:
     """Parse ALLOWED_ALERT_EXAM_IDS: JSON list, comma-separated string,
-    single id, or ALL. Raises ValueError on unknown exam ids (fail loudly,
-    no silent fallback)."""
+    single id, or ALL.
+
+    Format garbage (null/None/empty/non-list JSON/single-quoted lists) is
+    treated as unset → default Focus Mode gate ``["EXAM-01"]`` so a bad
+    repo secret cannot crash CI. Unknown exam ids (e.g. EXAM-99) still
+    raise ValueError (fail loudly, no silent expansion of the alert set).
+    """
+    default = ["EXAM-01"]
     if v is None:
-        return ["EXAM-01"]
+        return default
     if isinstance(v, (list, tuple)):
-        items = [str(x).strip().upper() for x in v if str(x).strip()]
+        items = [str(x).strip().upper() for x in v
+                 if x is not None and str(x).strip()]
     elif isinstance(v, str):
         s = v.strip()
         if not s:
-            return ["EXAM-01"]
+            return default
+        # YAML/JSON null-ish literals mean "unset", not an exam id.
+        if s.lower() in {"null", "none", "nan", "undefined", "~"}:
+            return default
         if s.upper() == "ALL":
             return ["ALL"]
-        if s.startswith("["):
+        # Strip one layer of wrapping quotes ("ALL" / 'ALL').
+        if len(s) >= 2 and s[0] == s[-1] and s[0] in "'\"":
+            s = s[1:-1].strip()
+            if not s or s.lower() in {"null", "none"}:
+                return default
+            if s.upper() == "ALL":
+                return ["ALL"]
+        if s.startswith(("[", "{")):
             try:
                 parsed = json.loads(s)
-                if isinstance(parsed, list):
-                    items = [str(x).strip().upper() for x in parsed
-                             if str(x).strip()]
-                else:
-                    items = [s.upper()]
             except Exception:
-                items = [p.strip().upper() for p in s.split(",") if p.strip()]
+                # Single-quoted Python list etc. — pull EXAM-xx / ALL tokens.
+                import re as _re
+                found = _re.findall(r"EXAM-\d+|ALL", s, flags=_re.I)
+                if not found:
+                    return default
+                items = [x.upper() for x in found]
+            else:
+                if not isinstance(parsed, list):
+                    # JSON null / object / number — not a list of exam ids.
+                    return default
+                items = [str(x).strip().upper() for x in parsed
+                         if x is not None and str(x).strip()]
         else:
+            # Bare non-id tokens like {} never reach here (handled above);
+            # reject pure punctuation garbage instead of treating it as an id.
+            if not any(ch.isalnum() for ch in s):
+                return default
             items = [p.strip().upper() for p in s.split(",") if p.strip()]
     else:
-        return v  # type: ignore[return-value]
+        # Unexpected type from env — never crash the monitor on config shape.
+        return default
+    if not items:
+        return default
     valid = {f"EXAM-0{i}" for i in range(1, 7)} | {"ALL"}
     for item in items:
         if item not in valid:
